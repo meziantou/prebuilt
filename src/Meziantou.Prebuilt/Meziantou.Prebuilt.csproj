@@ -1,7 +1,7 @@
 <Project Sdk="Meziantou.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <IncludeSharedHttpClient>true</IncludeSharedHttpClient>
     <Description>Lists the prebuilt tools (ffmpeg, ffprobe, zopfli, oxipng, pngout, pngquant, mozjpeg-cjpeg, mozjpeg-jpegtran, cwebp, avifenc, cjxl, hb-shape, woff2_compress, opj_compress, ojph_compress, exrheader, exr-from-raw, iso-jpeg, pvalue, magick, psd-tools, x265, heif-enc, dec265, qpdf, mutool, pdftoppm, pdfsig, verapdf, TestGrammar, pdfium_test, zint, ZXingReader, zbarimg, 7zz, unrar, ...) published by meziantou/prebuilt, with their version and SHA-256 checksum, and downloads them to a local cache. The package version is the release version.</Description>
