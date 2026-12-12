@@ -228,23 +228,23 @@ jobs:
     permissions:
       contents: write
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     # One folder per artifact, not merge-multiple: the files of each artifact
     # are recorded in build-keys.json, for the next runs to reuse.
     - id: download_release_artifacts
       continue-on-error: true
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      uses: actions/download-artifact@v8.0.2
       with:
         pattern: 'binaries-*'
         path: artifacts
     - if: steps.download_release_artifacts.outcome == 'failure'
       run: Remove-Item -LiteralPath artifacts -Recurse -Force -ErrorAction SilentlyContinue
     - if: steps.download_release_artifacts.outcome == 'failure'
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      uses: actions/download-artifact@v8.0.2
       with:
         pattern: 'binaries-*'
         path: artifacts
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: build-keys
         path: build-keys
@@ -261,7 +261,7 @@ jobs:
         -ReleaseVersion "${{ env.VERSION }}"
         -DownloadBaseUrl "https://github.com/${{ github.repository }}/releases/download/${{ env.VERSION }}/"
         -OutputPath binaries/prebuilt-tools.json
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: nuget-manifest
         if-no-files-found: error
@@ -288,24 +288,24 @@ jobs:
       DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
       DOTNET_NOLOGO: true
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
       with:
         global-json-file: global.json
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: nuget-manifest
         path: manifest
     - run: dotnet test --configuration Release -p:PrebuiltManifestPath=${{ github.workspace }}/manifest/prebuilt-tools.json
     - run: dotnet pack src/Meziantou.Prebuilt --configuration Release --output ./artifacts -p:Version=${{ env.VERSION }} -p:PrebuiltManifestPath=${{ github.workspace }}/manifest/prebuilt-tools.json
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: nuget-packages
         if-no-files-found: error
         path: ./artifacts/*.nupkg
     - name: NuGet login (OIDC → temp API key)
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-      uses: nuget/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      uses: nuget/login@v1.2.0
       id: nuget-login
       with:
         user: meziantou
@@ -333,12 +333,12 @@ jobs:
       reused: ${{ steps.plan.outputs.reused }}
       release: ${{ steps.plan.outputs.release }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - id: plan
       env:
         GH_TOKEN: ${{ github.token }}
       run: ./scripts/Get-BuildPlan.ps1 -OutputPath build-keys/build-keys.json
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: build-keys
         if-no-files-found: error
@@ -355,7 +355,7 @@ jobs:
     if: needs.build-plan.outputs.reused != '[]'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Download the files of the reused units
       env:
         GH_TOKEN: ${{ github.token }}
@@ -368,7 +368,7 @@ jobs:
     - name: Install @actions/artifact
       run: npm install --no-save --no-package-lock --ignore-scripts @actions/artifact@6.3.1
     - name: Upload the artifacts
-      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      uses: actions/github-script@v9.0.0
       with:
         script: |
           const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/upload-reused-artifacts.mjs`)
@@ -432,7 +432,7 @@ jobs:
         $versions.Pngquant = "${{ env.PNGQUANT_VERSION }}"
         $versions.Mozjpeg = "${{ env.MOZJPEG_VERSION }}"
         ConvertTo-Json $versions | Out-File versions.json
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-versions
         if-no-files-found: error
@@ -444,14 +444,14 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zopfli-linux'] }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
       with:
         repository: google/zopfli
         ref: zopfli-${{ env.ZOPFLI_VERSION }}
     - run: make zopfli
     - run: |
         mv zopfli zopfli-linux-x64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zopfli-linux
         if-no-files-found: error
@@ -463,14 +463,14 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zopfli-linux-arm64'] }}
     runs-on: ubuntu-26.04-arm
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
       with:
         repository: google/zopfli
         ref: zopfli-${{ env.ZOPFLI_VERSION }}
     - run: make zopfli
     - run: |
         mv zopfli zopfli-linux-arm64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zopfli-linux-arm64
         if-no-files-found: error
@@ -482,12 +482,12 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zopfli-windows'] }}
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
       with:
         repository: google/zopfli
         ref: zopfli-${{ env.ZOPFLI_VERSION }}
     - name: Enable Developer Command Prompt
-      uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      uses: ilammy/msvc-dev-cmd@v1.13.0
       with:
         arch: x64
     - run: |
@@ -500,7 +500,7 @@ jobs:
         & link -nologo /LTCG /OUT:zopfli.exe *.obj user32.lib advapi32.lib kernel32.lib
 
         Move-Item zopfli.exe zopfli-win-x64.exe
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zopfli-windows
         if-no-files-found: error
@@ -512,14 +512,14 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zopfli-osx-arm64'] }}
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
       with:
         repository: google/zopfli
         ref: zopfli-${{ env.ZOPFLI_VERSION }}
     - run: make zopfli
     - run: |
         Move-Item zopfli zopfli-osx-arm64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zopfli-osx-arm64
         if-no-files-found: error
@@ -558,7 +558,7 @@ jobs:
     - run: |
         Get-ChildItem -Path ".\" -Recurse -Filter "oxipng.exe" | Copy-Item -Destination ".\"
         Move-Item oxipng.exe oxipng-win-x64.exe
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-oxipng-windows
         if-no-files-found: error
@@ -595,7 +595,7 @@ jobs:
        }
     - run: tar -xvf oxipng.tar.gz
     - run: mv oxipng-*-x86_64-unknown-linux-musl/oxipng oxipng-linux-x64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-oxipng-linux
         if-no-files-found: error
@@ -632,7 +632,7 @@ jobs:
        }
     - run: tar -xvf oxipng.tar.gz
     - run: mv oxipng-*-aarch64-unknown-linux-musl/oxipng oxipng-linux-arm64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-oxipng-linux-arm64
         if-no-files-found: error
@@ -669,7 +669,7 @@ jobs:
        }
     - run: tar -xvf oxipng.tar.gz
     - run: mv oxipng-*-aarch64-apple-darwin/oxipng oxipng-osx-arm64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-oxipng-osx-arm64
         if-no-files-found: error
@@ -689,8 +689,8 @@ jobs:
     env:
       PNGOUT_SHA256: 843f0be42e86680c1663c4ef58eb0677ace15fc29ab23897c83f4b7e5af3ef36
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/cache@v6.1.0
       with:
         path: pngout-download
         key: pngout-download-${{ env.PNGOUT_SHA256 }}
@@ -703,7 +703,7 @@ jobs:
         "https://web.archive.org/web/20260930221300id_/http://advsys.net/ken/util/pngout.exe"
     # Copy, not move: the cache is saved from pngout-download after the job.
     - run: Copy-Item pngout-download/pngout.exe pngout-win-x64.exe
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-pngout-windows
         if-no-files-found: error
@@ -717,8 +717,8 @@ jobs:
     env:
       PNGOUT_SHA256: ac38bba6f0de29033de866538c3afa64341319b695bbe388efbc5fd9e830e928
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/cache@v6.1.0
       with:
         path: pngout-download
         key: pngout-download-${{ env.PNGOUT_SHA256 }}
@@ -731,7 +731,7 @@ jobs:
         "https://web.archive.org/web/20260222142256id_/https://jonof.id.au/files/kenutils/pngout-20200115-linux.tar.gz"
     - run: tar -xvf pngout-download/pngout.tar.gz
     - run: mv pngout-*-linux/amd64/pngout pngout-linux-x64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-pngout-linux
         if-no-files-found: error
@@ -745,8 +745,8 @@ jobs:
     env:
       PNGOUT_SHA256: ac38bba6f0de29033de866538c3afa64341319b695bbe388efbc5fd9e830e928
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/cache@v6.1.0
       with:
         path: pngout-download
         key: pngout-download-${{ env.PNGOUT_SHA256 }}
@@ -759,7 +759,7 @@ jobs:
         "https://web.archive.org/web/20260222142256id_/https://jonof.id.au/files/kenutils/pngout-20200115-linux.tar.gz"
     - run: tar -xvf pngout-download/pngout.tar.gz
     - run: mv pngout-*-linux/aarch64/pngout pngout-linux-arm64
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-pngout-linux-arm64
         if-no-files-found: error
@@ -773,8 +773,8 @@ jobs:
     env:
       PNGOUT_SHA256: 2e3eb79345206040ae3a0d0d0ecfe9ad01d92fe5002b8a1676a65632a56840e1
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/cache@v6.1.0
       with:
         path: pngout-download
         key: pngout-download-${{ env.PNGOUT_SHA256 }}
@@ -793,7 +793,7 @@ jobs:
         }
 
         Move-Item -LiteralPath $pngout.FullName -Destination "./pngout-osx-arm64"
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-pngout-osx-arm64
         if-no-files-found: error
@@ -864,7 +864,7 @@ jobs:
          }
          Write-Host "$tool $version"
        }
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-libwebp-${{ matrix.rid }}
         if-no-files-found: error
@@ -885,7 +885,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['libavif'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Repackage the libavif release
       if: matrix.archive
       run: |
@@ -956,7 +956,7 @@ jobs:
       # On the runner itself, on every platform: for Linux this also checks that
       # the musl binaries run outside of Alpine.
       run: bash scripts/verify-libavif.sh ${{ matrix.rid }} all
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-libavif-${{ matrix.rid }}
         if-no-files-found: error
@@ -979,7 +979,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['libjxl'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1039,7 +1039,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; libjxl-windows-test runs their smoke tests.
       run: bash scripts/verify-libjxl.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-libjxl-${{ matrix.rid }}
         if-no-files-found: error
@@ -1057,8 +1057,8 @@ jobs:
     needs: [build-plan, libjxl, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['libjxl-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-libjxl-win-x64
         path: .
@@ -1079,7 +1079,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['jxl-oxide'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Install musl-gcc
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1089,14 +1089,14 @@ jobs:
     - name: Build
       shell: bash
       run: bash scripts/build-jxl-oxide.sh ${{ matrix.rid }}
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-libjxl-${{ matrix.rid }}
         path: .
     - name: Verify and smoke test
       shell: bash
       run: bash scripts/verify-jxl-oxide.sh ${{ matrix.rid }} all
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-jxl-oxide-${{ matrix.rid }}
         if-no-files-found: error
@@ -1116,7 +1116,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['woff2'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1176,7 +1176,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; woff2-windows-test runs their smoke tests.
       run: bash scripts/verify-woff2.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-woff2-${{ matrix.rid }}
         if-no-files-found: error
@@ -1191,8 +1191,8 @@ jobs:
     needs: [build-plan, woff2, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['woff2-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-woff2-win-x64
         path: .
@@ -1217,7 +1217,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['harfbuzz'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1276,7 +1276,7 @@ jobs:
       run: |
         brew install pkgconf cmake ninja meson
         bash scripts/build-harfbuzz.sh osx-arm64
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       if: matrix.rid != 'win-x64'
       with:
         name: binaries-woff2-${{ matrix.rid }}
@@ -1287,7 +1287,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; harfbuzz-windows-test runs their smoke tests.
       run: bash scripts/verify-harfbuzz.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-harfbuzz-${{ matrix.rid }}
         if-no-files-found: error
@@ -1304,12 +1304,12 @@ jobs:
     needs: [build-plan, woff2, harfbuzz, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['harfbuzz-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-woff2-win-x64
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-harfbuzz-win-x64
         path: .
@@ -1332,7 +1332,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['openjpeg'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1392,7 +1392,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; openjpeg-windows-test runs their smoke tests.
       run: bash scripts/verify-openjpeg.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-openjpeg-${{ matrix.rid }}
         if-no-files-found: error
@@ -1407,8 +1407,8 @@ jobs:
     needs: [build-plan, openjpeg, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['openjpeg-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-openjpeg-win-x64
         path: .
@@ -1430,7 +1430,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['openjph'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1484,7 +1484,7 @@ jobs:
       run: |
         brew install pkgconf cmake ninja
         bash scripts/build-openjph.sh osx-arm64
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       if: matrix.rid != 'win-x64'
       with:
         name: binaries-openjpeg-${{ matrix.rid }}
@@ -1495,7 +1495,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; openjph-windows-test runs their smoke tests.
       run: bash scripts/verify-openjph.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-openjph-${{ matrix.rid }}
         if-no-files-found: error
@@ -1509,12 +1509,12 @@ jobs:
     needs: [build-plan, openjpeg, openjph, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['openjph-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-openjpeg-win-x64
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-openjph-win-x64
         path: .
@@ -1538,7 +1538,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['openexr'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1598,7 +1598,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; openexr-windows-test runs their smoke tests.
       run: bash scripts/verify-openexr.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-openexr-${{ matrix.rid }}
         if-no-files-found: error
@@ -1624,8 +1624,8 @@ jobs:
     needs: [build-plan, openexr, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['openexr-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-openexr-win-x64
         path: .
@@ -1646,7 +1646,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['iso-jpeg'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1704,7 +1704,7 @@ jobs:
       # runs outside of Alpine. The Windows binary is cross-compiled, so it
       # cannot be executed here; iso-jpeg-windows-test runs its smoke tests.
       run: bash scripts/verify-iso-jpeg.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-iso-jpeg-${{ matrix.rid }}
         if-no-files-found: error
@@ -1716,8 +1716,8 @@ jobs:
     needs: [build-plan, iso-jpeg, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['iso-jpeg-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-iso-jpeg-win-x64
         path: .
@@ -1740,7 +1740,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['radiance'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1800,7 +1800,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; radiance-windows-test runs their tests.
       run: bash scripts/verify-radiance.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-radiance-${{ matrix.rid }}
         if-no-files-found: error
@@ -1820,8 +1820,8 @@ jobs:
     needs: [build-plan, radiance, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['radiance-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-radiance-win-x64
         path: .
@@ -1844,7 +1844,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['imagemagick'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -1904,7 +1904,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; imagemagick-windows-test runs their tests.
       run: bash scripts/verify-imagemagick.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-imagemagick-${{ matrix.rid }}
         if-no-files-found: error
@@ -1916,8 +1916,8 @@ jobs:
     needs: [build-plan, imagemagick, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['imagemagick-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-imagemagick-win-x64
         path: .
@@ -1943,7 +1943,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['psd-tools'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Install llvm-mingw
       if: matrix.rid == 'win-x64'
       shell: bash
@@ -1963,7 +1963,7 @@ jobs:
     - name: Build
       shell: bash
       run: bash scripts/build-psd-tools.sh ${{ matrix.rid }}
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       if: matrix.rid != 'win-x64'
       with:
         name: binaries-imagemagick-${{ matrix.rid }}
@@ -1973,7 +1973,7 @@ jobs:
       # On the runner itself. The Windows bundle is assembled on Linux, so it
       # cannot be executed here; psd-tools-windows-test runs its smoke tests.
       run: bash scripts/verify-psd-tools.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-psd-tools-${{ matrix.rid }}
         if-no-files-found: error
@@ -1985,12 +1985,12 @@ jobs:
     needs: [build-plan, imagemagick, psd-tools, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['psd-tools-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-imagemagick-win-x64
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-psd-tools-win-x64
         path: .
@@ -2013,7 +2013,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['qpdf'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2073,7 +2073,7 @@ jobs:
       # runs outside of Alpine. The Windows binary is cross-compiled, so it
       # cannot be executed here; qpdf-windows-test runs its smoke tests.
       run: bash scripts/verify-qpdf.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-qpdf-${{ matrix.rid }}
         if-no-files-found: error
@@ -2085,8 +2085,8 @@ jobs:
     needs: [build-plan, qpdf, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['qpdf-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-qpdf-win-x64
         path: .
@@ -2108,7 +2108,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['mupdf'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2166,7 +2166,7 @@ jobs:
       # runs outside of Alpine. The Windows binary is cross-compiled, so it
       # cannot be executed here; mupdf-windows-test runs its smoke tests.
       run: bash scripts/verify-mupdf.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-mupdf-${{ matrix.rid }}
         if-no-files-found: error
@@ -2178,8 +2178,8 @@ jobs:
     needs: [build-plan, mupdf, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['mupdf-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-mupdf-win-x64
         path: .
@@ -2200,7 +2200,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['arlington'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2260,7 +2260,7 @@ jobs:
       # runs outside of Alpine. The Windows binary is cross-compiled, so it
       # cannot be executed here; arlington-windows-test runs its smoke tests.
       run: bash scripts/verify-arlington.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-arlington-${{ matrix.rid }}
         if-no-files-found: error
@@ -2272,8 +2272,8 @@ jobs:
     needs: [build-plan, arlington, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['arlington-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-arlington-win-x64
         path: .
@@ -2297,7 +2297,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['poppler'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2361,7 +2361,7 @@ jobs:
       # cannot be executed here; poppler-windows-test runs their smoke tests.
       # The signature test signs a file with the openssl of the runner.
       run: bash scripts/verify-poppler.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-poppler-${{ matrix.rid }}
         if-no-files-found: error
@@ -2378,8 +2378,8 @@ jobs:
     needs: [build-plan, poppler, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['poppler-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-poppler-win-x64
         path: .
@@ -2402,7 +2402,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['verapdf'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Install llvm-mingw
       if: matrix.rid == 'win-x64'
       shell: bash
@@ -2427,7 +2427,7 @@ jobs:
       # On the runner itself. The Windows bundle is linked on Linux, so it
       # cannot be executed here; verapdf-windows-test runs its smoke tests.
       run: bash scripts/verify-verapdf.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-verapdf-${{ matrix.rid }}
         if-no-files-found: error
@@ -2439,8 +2439,8 @@ jobs:
     needs: [build-plan, verapdf, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['verapdf-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-verapdf-win-x64
         path: .
@@ -2466,7 +2466,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['pdfium'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Free disk space
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2494,7 +2494,7 @@ jobs:
       # On the runner itself, but linux-arm64, cross-compiled:
       # pdfium-linux-arm64-test runs its smoke tests.
       run: bash scripts/verify-pdfium.sh ${{ matrix.rid }} ${{ matrix.rid == 'linux-arm64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-pdfium-${{ matrix.rid }}
         if-no-files-found: error
@@ -2506,8 +2506,8 @@ jobs:
     needs: [build-plan, pdfium, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['pdfium-linux-arm64-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-pdfium-linux-arm64
         path: .
@@ -2530,7 +2530,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['astcenc'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2589,7 +2589,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; astcenc-windows-test runs their tests.
       run: bash scripts/verify-astcenc.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-astcenc-${{ matrix.rid }}
         if-no-files-found: error
@@ -2602,8 +2602,8 @@ jobs:
     needs: [build-plan, astcenc, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['astcenc-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-astcenc-win-x64
         path: .
@@ -2626,7 +2626,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['basisu'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2685,7 +2685,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; basisu-windows-test runs their tests.
       run: bash scripts/verify-basisu.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-basisu-${{ matrix.rid }}
         if-no-files-found: error
@@ -2698,8 +2698,8 @@ jobs:
     needs: [build-plan, basisu, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['basisu-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-basisu-win-x64
         path: .
@@ -2723,7 +2723,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['ktx-software'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2782,7 +2782,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; ktx-software-windows-test runs their tests.
       run: bash scripts/verify-ktx-software.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-ktx-software-${{ matrix.rid }}
         if-no-files-found: error
@@ -2797,8 +2797,8 @@ jobs:
     needs: [build-plan, ktx-software, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ktx-software-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-ktx-software-win-x64
         path: .
@@ -2820,7 +2820,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['libraw'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2879,7 +2879,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; libraw-windows-test runs their tests.
       run: bash scripts/verify-libraw.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-libraw-${{ matrix.rid }}
         if-no-files-found: error
@@ -2894,8 +2894,8 @@ jobs:
     needs: [build-plan, libraw, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['libraw-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-libraw-win-x64
         path: .
@@ -2918,7 +2918,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['hm-scm'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -2977,7 +2977,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; hm-scm-windows-test runs their tests.
       run: bash scripts/verify-hm-scm.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-hm-scm-${{ matrix.rid }}
         if-no-files-found: error
@@ -2991,8 +2991,8 @@ jobs:
     needs: [build-plan, hm-scm, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['hm-scm-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-hm-scm-win-x64
         path: .
@@ -3014,7 +3014,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['directxtex'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Install build tools
       if: matrix.rid == 'win-x64'
       shell: bash
@@ -3048,7 +3048,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; directxtex-windows-test runs their tests.
       run: bash scripts/verify-directxtex.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-directxtex-${{ matrix.rid }}
         if-no-files-found: error
@@ -3063,8 +3063,8 @@ jobs:
     needs: [build-plan, directxtex, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['directxtex-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-directxtex-win-x64
         path: .
@@ -3087,7 +3087,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['iccdev'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3146,7 +3146,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; iccdev-windows-test runs their tests.
       run: bash scripts/verify-iccdev.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-iccdev-${{ matrix.rid }}
         if-no-files-found: error
@@ -3166,8 +3166,8 @@ jobs:
     needs: [build-plan, iccdev, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['iccdev-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-iccdev-win-x64
         path: .
@@ -3191,7 +3191,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['opencv'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3250,7 +3250,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; opencv-windows-test runs their tests.
       run: bash scripts/verify-opencv.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-opencv-${{ matrix.rid }}
         if-no-files-found: error
@@ -3263,8 +3263,8 @@ jobs:
     needs: [build-plan, opencv, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['opencv-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-opencv-win-x64
         path: .
@@ -3288,7 +3288,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['openimageio'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3347,7 +3347,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; openimageio-windows-test runs their tests.
       run: bash scripts/verify-openimageio.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-openimageio-${{ matrix.rid }}
         if-no-files-found: error
@@ -3361,8 +3361,8 @@ jobs:
     needs: [build-plan, openimageio, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['openimageio-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-openimageio-win-x64
         path: .
@@ -3386,7 +3386,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['dng-sdk'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3445,7 +3445,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; dng-sdk-windows-test runs their tests.
       run: bash scripts/verify-dng-sdk.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-dng-sdk-${{ matrix.rid }}
         if-no-files-found: error
@@ -3458,8 +3458,8 @@ jobs:
     needs: [build-plan, dng-sdk, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['dng-sdk-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-dng-sdk-win-x64
         path: .
@@ -3483,7 +3483,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['libheif'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3543,7 +3543,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; libheif-windows-test runs their smoke tests.
       run: bash scripts/verify-libheif.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-libheif-${{ matrix.rid }}
         if-no-files-found: error
@@ -3559,8 +3559,8 @@ jobs:
     needs: [build-plan, libheif, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['libheif-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-libheif-win-x64
         path: .
@@ -3580,7 +3580,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['hm'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3640,7 +3640,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; hm-windows-test runs their smoke tests.
       run: bash scripts/verify-hm.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-hm-${{ matrix.rid }}
         if-no-files-found: error
@@ -3654,8 +3654,8 @@ jobs:
     needs: [build-plan, hm, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['hm-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-hm-win-x64
         path: .
@@ -3675,16 +3675,16 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['hevc-test'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: ${{ matrix.ffmpeg }}
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-libheif-${{ matrix.rid }}
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-hm-${{ matrix.rid }}
         path: .
@@ -3707,7 +3707,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['zint'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3767,7 +3767,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; zint-windows-test runs their smoke tests.
       run: bash scripts/verify-zint.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zint-${{ matrix.rid }}
         if-no-files-found: error
@@ -3780,8 +3780,8 @@ jobs:
     needs: [build-plan, zint, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zint-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-zint-win-x64
         path: .
@@ -3804,7 +3804,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['zxing-cpp'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3860,7 +3860,7 @@ jobs:
         bash scripts/build-zxing-cpp.sh osx-arm64
     # The smoke tests decode the barcodes of zint. ZINT_VERSION is named here
     # to be part of the build key of this job: a new zint is checked again.
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       if: matrix.rid != 'win-x64'
       with:
         name: binaries-zint-${{ matrix.rid }}
@@ -3871,7 +3871,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; zxing-cpp-windows-test runs their smoke tests.
       run: bash scripts/verify-zxing-cpp.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zxing-cpp-${{ matrix.rid }}
         if-no-files-found: error
@@ -3884,12 +3884,12 @@ jobs:
     needs: [build-plan, zint, zxing-cpp, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zxing-cpp-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-zint-win-x64
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-zxing-cpp-win-x64
         path: .
@@ -3913,7 +3913,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['zbar'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -3972,7 +3972,7 @@ jobs:
         bash scripts/build-zbar.sh osx-arm64
     # The smoke tests decode the barcodes of zint. ZINT_VERSION is named here
     # to be part of the build key of this job: a new zint is checked again.
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       if: matrix.rid != 'win-x64'
       with:
         name: binaries-zint-${{ matrix.rid }}
@@ -3983,7 +3983,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; zbar-windows-test runs their smoke tests.
       run: bash scripts/verify-zbar.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-zbar-${{ matrix.rid }}
         if-no-files-found: error
@@ -3996,12 +3996,12 @@ jobs:
     needs: [build-plan, zint, zbar, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zbar-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-zint-win-x64
         path: .
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-zbar-win-x64
         path: .
@@ -4026,7 +4026,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['sevenzip'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Download the 7-Zip release
       shell: bash
       run: bash scripts/download-7zip.sh ${{ matrix.rid }}
@@ -4041,7 +4041,7 @@ jobs:
       # On the runner itself. The Windows binary cannot be executed here;
       # sevenzip-windows-test runs its smoke tests.
       run: bash scripts/verify-7zip.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-sevenzip-${{ matrix.rid }}
         if-no-files-found: error
@@ -4053,8 +4053,8 @@ jobs:
     needs: [build-plan, sevenzip, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['sevenzip-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-sevenzip-win-x64
         path: .
@@ -4076,7 +4076,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['unrar'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -4133,7 +4133,7 @@ jobs:
       # runs outside of Alpine. The Windows binary is cross-compiled, so it
       # cannot be executed here; unrar-windows-test runs its smoke tests.
       run: bash scripts/verify-unrar.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-unrar-${{ matrix.rid }}
         if-no-files-found: error
@@ -4145,8 +4145,8 @@ jobs:
     needs: [build-plan, unrar, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['unrar-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-unrar-win-x64
         path: .
@@ -4170,7 +4170,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['pngquant'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -4234,7 +4234,7 @@ jobs:
       # runs outside of Alpine. The Windows binary is cross-compiled, so it
       # cannot be executed here; pngquant-windows-test runs its smoke tests.
       run: bash scripts/verify-pngquant.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-pngquant-${{ matrix.rid }}
         if-no-files-found: error
@@ -4246,8 +4246,8 @@ jobs:
     needs: [build-plan, pngquant, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['pngquant-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-pngquant-win-x64
         path: .
@@ -4270,7 +4270,7 @@ jobs:
         include: ${{ fromJSON(needs.build-plan.outputs.matrix)['mozjpeg'] }}
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Build (Alpine, fully static against musl)
       if: startsWith(matrix.rid, 'linux-')
       shell: bash
@@ -4330,7 +4330,7 @@ jobs:
       # run outside of Alpine. The Windows binaries are cross-compiled, so they
       # cannot be executed here; mozjpeg-windows-test runs their smoke tests.
       run: bash scripts/verify-mozjpeg.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-mozjpeg-${{ matrix.rid }}
         if-no-files-found: error
@@ -4344,8 +4344,8 @@ jobs:
     needs: [build-plan, mozjpeg, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['mozjpeg-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-mozjpeg-win-x64
         path: .
@@ -4358,11 +4358,11 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-linux'] }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - id: ffmpeg-deps-key
       shell: bash
       run: echo "key=$(bash scripts/ffmpeg-deps-key.sh linux-x64)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/cache@v6.1.0
       with:
         path: ffmpeg-deps
         # No restore-keys on purpose: a partially matching prefix (stale headers
@@ -4399,7 +4399,7 @@ jobs:
             bash scripts/build-ffmpeg.sh linux-x64
             bash scripts/verify-ffmpeg.sh linux-x64 all
           '
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-ffmpeg-linux
         if-no-files-found: error
@@ -4415,11 +4415,11 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-linux-arm64'] }}
     runs-on: ubuntu-26.04-arm
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - id: ffmpeg-deps-key
       shell: bash
       run: echo "key=$(bash scripts/ffmpeg-deps-key.sh linux-arm64)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/cache@v6.1.0
       with:
         path: ffmpeg-deps
         # No restore-keys on purpose: a partially matching prefix (stale headers
@@ -4456,7 +4456,7 @@ jobs:
             bash scripts/build-ffmpeg.sh linux-arm64
             bash scripts/verify-ffmpeg.sh linux-arm64 all
           '
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-ffmpeg-linux-arm64
         if-no-files-found: error
@@ -4472,7 +4472,7 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-windows'] }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Install build tools
       shell: bash
       run: |
@@ -4497,7 +4497,7 @@ jobs:
     - id: ffmpeg-deps-key
       shell: bash
       run: echo "key=$(bash scripts/ffmpeg-deps-key.sh win-x64)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/cache@v6.1.0
       with:
         path: ffmpeg-deps
         key: ${{ steps.ffmpeg-deps-key.outputs.key }}
@@ -4509,7 +4509,7 @@ jobs:
       # Cross-compiled, so it cannot be executed here; the functional smoke
       # tests run in ffmpeg-windows-test on a real Windows runner.
       run: bash scripts/verify-ffmpeg.sh win-x64 link
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-ffmpeg-windows
         if-no-files-found: error
@@ -4525,7 +4525,7 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-windows-arm64'] }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - name: Install build tools
       shell: bash
       run: |
@@ -4550,7 +4550,7 @@ jobs:
     - id: ffmpeg-deps-key
       shell: bash
       run: echo "key=$(bash scripts/ffmpeg-deps-key.sh win-arm64)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/cache@v6.1.0
       with:
         path: ffmpeg-deps
         key: ${{ steps.ffmpeg-deps-key.outputs.key }}
@@ -4562,7 +4562,7 @@ jobs:
       # Cross-compiled, so it cannot be executed here; the functional smoke
       # tests run in ffmpeg-windows-arm64-test on a real Windows runner.
       run: bash scripts/verify-ffmpeg.sh win-arm64 link
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-ffmpeg-windows-arm64
         if-no-files-found: error
@@ -4578,8 +4578,8 @@ jobs:
     needs: [build-plan, ffmpeg-windows, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-windows-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-ffmpeg-windows
         path: .
@@ -4592,8 +4592,8 @@ jobs:
     needs: [build-plan, ffmpeg-windows-arm64, reuse-artifacts]
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-windows-arm64-test'] }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: binaries-ffmpeg-windows-arm64
         path: .
@@ -4606,13 +4606,13 @@ jobs:
     if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['ffmpeg-osx-arm64'] }}
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@v7.0.1
     - run: brew install pkgconf cmake ninja meson nasm
       shell: bash
     - id: ffmpeg-deps-key
       shell: bash
       run: echo "key=$(bash scripts/ffmpeg-deps-key.sh osx-arm64)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/cache@v6.1.0
       with:
         path: ffmpeg-deps
         key: ${{ steps.ffmpeg-deps-key.outputs.key }}
@@ -4624,7 +4624,7 @@ jobs:
     - name: Verify and smoke test
       shell: bash
       run: bash scripts/verify-ffmpeg.sh osx-arm64 all
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: binaries-ffmpeg-osx-arm64
         if-no-files-found: error
