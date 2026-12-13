@@ -48,7 +48,7 @@ internal sealed class PrebuiltManifest
     {
         var releaseVersion = Required(model.ReleaseVersion, "releaseVersion");
         var downloadBaseUrlText = Required(model.DownloadBaseUrl, "downloadBaseUrl");
-        if (!downloadBaseUrlText.EndsWith('/'))
+        if (downloadBaseUrlText is not [.., '/'])
         {
             downloadBaseUrlText += '/';
         }
