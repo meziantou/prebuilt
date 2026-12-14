@@ -208,7 +208,15 @@ case "$MODE" in
   run|all)
     msg "version and formats"
     expect "oiiotool --version" "$("./oiiotool-$TARGET$EXE" --version | tr -d '\r')" "$OPENIMAGEIO_VERSION"
-    help="$("./oiiotool-$TARGET$EXE" --help | tr -d '\r')"
+    # oiiotool wraps the help to the width of the terminal of its standard input,
+    # an uninitialized value when it is not a terminal (as in CI): a line can be
+    # cut anywhere, "LibRaw" from its version too. Join the continuation lines,
+    # which start with 4 spaces.
+    help="$("./oiiotool-$TARGET$EXE" --help | tr -d '\r' | awk '
+      /^    [^ ]/ && NR > 1 { sub(/^ +/, ""); printf " %s", $0; next }
+      NR > 1 { printf "\n" }
+      { printf "%s", $0 }
+      END { printf "\n" }')"
     inputs="$(printf '%s\n' "$help" | sed -n 's/^Input formats supported: //p' | head -n 1)"
     outputs="$(printf '%s\n' "$help" | sed -n 's/^Output formats supported: //p' | head -n 1)"
     for format in psd dpx cineon dds hdr tiff png openexr raw bmp targa pnm; do

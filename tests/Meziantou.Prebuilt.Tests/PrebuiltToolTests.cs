@@ -130,7 +130,6 @@ public sealed class PrebuiltToolTests
         Assert.Equal("ra_rgbe", PrebuiltTools.RaRgbe.Name);
         Assert.Equal("ra_ppm", PrebuiltTools.RaPpm.Name);
         Assert.Equal("ra_bmp", PrebuiltTools.RaBmp.Name);
-        Assert.Equal("magick", PrebuiltTools.Magick.Name);
         Assert.Equal("psd-tools", PrebuiltTools.PsdTools.Name);
         Assert.Equal("astcenc", PrebuiltTools.Astcenc.Name);
         Assert.Equal("basisu", PrebuiltTools.Basisu.Name);

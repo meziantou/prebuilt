@@ -334,26 +334,6 @@ function Get-LatestRadianceCommit {
     return ($refs -split "\s+")[0]
 }
 
-# ImageMagick tags its releases <version>-<patch level>: 7.1.2-35.
-function Get-LatestImageMagickVersion {
-    $tags = Invoke-GitHubApi -Uri "https://api.github.com/repos/ImageMagick/ImageMagick/tags?per_page=100"
-    $versions =
-        foreach ($tag in $tags) {
-            if ($tag.name -match "^(?<version>\d+\.\d+\.\d+)-(?<patch>\d+)$") {
-                [PSCustomObject]@{
-                    Version = [version]"$($Matches["version"]).$($Matches["patch"])"
-                    Text = $tag.name
-                }
-            }
-        }
-
-    if (-not $versions) {
-        throw "Unable to determine the latest ImageMagick version."
-    }
-
-    return ($versions | Sort-Object Version -Descending | Select-Object -First 1).Text
-}
-
 function Get-LatestPyPIVersion {
     param(
         [Parameter(Mandatory = $true)]
@@ -489,7 +469,6 @@ $availableLatestVersions = [ordered]@{
     "ZBAR_VERSION" = Get-ReleaseTag -Repository "mchehab/zbar"
     "GRAPHICSMAGICK_VERSION" = Get-LatestGraphicsMagickVersion
     "LIBTIFF_VERSION" = Get-LatestGitLabTag -ProjectPath "libtiff/libtiff" -Pattern "^v(?<version>\d+\.\d+\.\d+)$"
-    "IMAGEMAGICK_VERSION" = Get-LatestImageMagickVersion
     "PSD_TOOLS_VERSION" = Get-LatestPyPIVersion -Package "psd-tools"
     "PYTHON_BUILD_STANDALONE_RELEASE" = (Get-LatestPythonBuildStandalone).Release
     "PSD_TOOLS_PYTHON_VERSION" = (Get-LatestPythonBuildStandalone).Python

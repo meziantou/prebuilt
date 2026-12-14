@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 #
 # Builds the psd-tools bundle: psd-tools, a reader and writer of PSD and PSB
-# files that shares no code with ImageMagick, with a Python runtime, so that no
-# Python needs to be installed:
+# files, with a Python runtime, so that no Python needs to be installed:
 #
 #   psd-tools-<target>.tar.gz
 #     psd-tools          (POSIX shell launcher; psd-tools.exe on Windows)

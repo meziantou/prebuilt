@@ -75,7 +75,6 @@ $versionKeys = [ordered]@{
     "ra_rgbe"          = "Radiance"
     "ra_ppm"           = "Radiance"
     "ra_bmp"           = "Radiance"
-    "magick"           = "ImageMagick"
     "psd-tools"        = "PsdTools"
     "astcenc"          = "Astcenc"
     "basisu"           = "Basisu"
