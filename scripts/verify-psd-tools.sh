@@ -10,29 +10,17 @@
 # Modes:
 #   link  bundle layout assertions (and the imports of psd-tools.exe) only
 #   run   version assertion plus the tests below (must run on the target
-#         platform, with magick-<target>, built by
-#         scripts/build-imagemagick.sh, in the current directory)
+#         platform)
 #   all   both (default)
 #
-# The tests:
-# - psd-tools alone: `psd-tools write` writes every color mode (RGB,
-#   grayscale, CMYK, indexed, bitmap), depth (1, 8, 16, 32) and compression
-#   (raw, RLE, ZIP, ZIP with prediction) of the composite, PSD and PSB files,
-#   layers (in the layer info, or in the Lr16 and Lr32 blocks of 16 and 32-bit
-#   files, as Photoshop writes them), a layer mask, an ICC profile, and a file
-#   without a real composite ("Maximize Compatibility" off); `psd-tools dump`
-#   gives every sample back, and the header and sections are the ones of the
-#   description (scripts/psd-samples.sh parses them).
-# - psd-tools reads what magick writes: the samples it dumps are the ones
-#   magick was given, as stored (CMYK inverted, indexes, bits).
-# - magick reads what psd-tools writes, with the same samples, but for what
-#   magick does not read: ZIP composites (it merges the layers instead).
-#
-# What they found out, and assert:
-# - magick writes a composite of separate zlib streams with -compress Zip,
-#   which psd-tools rejects: "Decompressed length mismatch".
-# - magick reads the composite of a file without a real composite
-#   (hasComposite false) from its layers: the stored composite is not used.
+# The tests: `psd-tools write` writes every color mode (RGB, grayscale, CMYK,
+# indexed, bitmap), depth (1, 8, 16, 32) and compression (raw, RLE, ZIP, ZIP
+# with prediction) of the composite, PSD and PSB files, layers (in the layer
+# info, or in the Lr16 and Lr32 blocks of 16 and 32-bit files, as Photoshop
+# writes them), a layer mask, an ICC profile, and a file without a real
+# composite ("Maximize Compatibility" off); `psd-tools dump` gives every sample
+# back, the header and sections are the ones of the description
+# (scripts/psd-samples.sh parses them), and the bytes of some files are pinned.
 #
 # PSD_TOOLS_VERSION, PSD_TOOLS_PYTHON_VERSION, NUMPY_VERSION, PILLOW_VERSION and
 # ATTRS_VERSION come from the environment (see .github/workflows/ci.yml).
@@ -179,17 +167,6 @@ pt_dump() {
   "$PT" dump "$2" "$3" || fail "$1: psd-tools dump of $2 failed"
 }
 
-# raw_of <file>[index] <depth> <map> [options...]: the samples magick reads,
-# little-endian, the colors as stored for a composite with alpha.
-raw_of() {
-  raw_input="$1"; raw_depth="$2"; raw_map="$3"; shift 3
-  if [ "$raw_depth" = 32 ]; then
-    "$M" -define psd:alpha-unblend=off "$raw_input" "$@" -depth 32 -define quantum:format=floating-point -endian LSB "$raw_map:-"
-  else
-    "$M" -define psd:alpha-unblend=off "$raw_input" "$@" -depth "$raw_depth" -endian LSB "$raw_map:-"
-  fi
-}
-
 # inverted <file> <8|16> <output>: 255 - x or 65535 - x, as PSD stores CMYK.
 inverted() {
   if [ "$2" = 8 ]; then
@@ -239,24 +216,13 @@ roundtrip() {
   same_file "$name: psd-tools dumps the samples back" "$name.dump/composite.raw" "$4"
 }
 
-# im_reads <label> <file> <depth> <map> <expected samples> [read options...]
-im_reads() {
-  im_label="$1"; im_file="$2"; im_depth="$3"; im_map="$4"; im_expected="$5"; shift 5
-  raw_of "$im_file[0]" "$im_depth" "$im_map" "$@" > im.raw || fail "$im_label: magick cannot read $im_file"
-  same_file "$im_label: magick reads the samples" im.raw "$im_expected"
-}
-
 psd_tools_tests() {
   workdir="smoke-psd-tools-$TARGET"
   rm -rf "$workdir"; mkdir -p "$workdir"
   cd "$workdir"
   PT="../$BUNDLE/psd-tools$EXE"
   PY="../$BUNDLE/$PYTHON_REL"
-  M="../magick-$TARGET$EXE"
-  chmod +x "$M" 2>/dev/null || true
-  [ -f "$M" ] || fail "missing magick-$TARGET$EXE (scripts/build-imagemagick.sh): the tests read and write files with it"
   write_samples .
-  S="-size 4x2"
 
   # rgb32.raw: the floats of gray32.raw for R, G and B.
   set -- $(dec gray32.raw)
@@ -266,7 +232,7 @@ psd_tools_tests() {
   write_bytes rgb32.raw $rgb32
   inverted cmyk8.raw 8 cmyk8-stored.raw
   inverted cmyk16.raw 16 cmyk16-stored.raw
-  # bilevel8.raw as bitmap samples: 1 is black.
+  # Bitmap samples: 1 is black.
   write_bytes bits.raw 1 0 0 1 0 1 1 0
 
   # psd_info: version channels height width depth mode color-mode-data
@@ -393,91 +359,6 @@ psd_tools_tests() {
   else
     expect "layers32.psd" "$(pinned_sha256 layers32.psd)" "$PIN_LAYERS32"
   fi
-
-  # -------------------------------------------------------------------------
-
-  msg "psd-tools reads what magick writes"
-  # magick_to_dump <name> <output> <expected composite> <magick options...>:
-  # magick writes the output, psd-tools dumps it to <name>.mdump.
-  magick_to_dump() {
-    name="$1"; output="$2"; expected="$3"; shift 3
-    "$M" "$@" "$output" || fail "$name: magick failed"
-    pt_dump "$name" "${output#*:}" "$name.mdump"
-    same_file "$name: psd-tools reads the composite magick writes" "$name.mdump/composite.raw" "$expected"
-  }
-  magick_to_dump im-rgb8 im-rgb8.psd rgb8.raw $S -depth 8 rgb:rgb8.raw -endian MSB -compress RLE
-  same_file "im-rgb8: and its layer" im-rgb8.mdump/layer-0.raw rgb8.raw
-  magick_to_dump im-rgb16 im-rgb16.psd rgb16.raw $S -depth 16 -endian LSB rgb:rgb16.raw -endian MSB -compress None
-  magick_to_dump im-rgba8 im-rgba8.psd rgba8.raw $S -depth 8 rgba:rgba8.raw -endian MSB -compress RLE
-  expect "im-rgba8: merged alpha" "$(json im-rgba8.mdump/header.json 'd["mergedAlpha"], d["layers"][0]["channels"]')" "(True, [0, 1, 2, -1])"
-  magick_to_dump im-cmyk8 im-cmyk8.psd cmyk8-stored.raw $S -depth 8 cmyk:cmyk8.raw -endian MSB -compress RLE
-  magick_to_dump im-cmyk16 im-cmyk16.psd cmyk16-stored.raw $S -depth 16 -endian LSB cmyk:cmyk16.raw -endian MSB -compress RLE
-  magick_to_dump im-gray8 im-gray8.psd gray8.raw $S -depth 8 gray:gray8.raw -endian MSB -compress RLE
-  magick_to_dump im-gray16 im-gray16.psd gray16.raw $S -depth 16 -endian LSB gray:gray16.raw -endian MSB -compress None
-  magick_to_dump im-bitmap im-bitmap.psd bits.raw $S -depth 8 gray:bilevel8.raw -type Bilevel -depth 1 -endian MSB -compress RLE
-  "$M" $S -depth 8 rgb:rgb8.raw -type Palette -endian MSB -compress RLE im-indexed.psd
-  pt_dump im-indexed im-indexed.psd im-indexed.mdump
-  expect "im-indexed: color mode" "$(json im-indexed.mdump/header.json 'd["colorMode"]')" "INDEXED"
-  expand_palette im-indexed.mdump expanded.raw
-  same_file "im-indexed: the palette colors of the indexes psd-tools reads" expanded.raw rgb8.raw
-  magick_to_dump im-psb PSB:im-psb.psb rgb8.raw $S -depth 8 rgb:rgb8.raw -endian MSB -compress RLE
-  "$M" $S -depth 8 rgb:rgb8.raw -profile test.icc -endian MSB -compress RLE im-icc.psd
-  pt_dump im-icc im-icc.psd im-icc.mdump
-  same_file "im-icc: psd-tools reads the profile magick writes" im-icc.mdump/icc.icc test.icc
-  "$M" $S -depth 8 rgb:rgb8.raw \
-    \( +clone -crop 2x2+0+0 +repage -set label Bottom -repage +1+0 \) \
-    \( -clone 0 -crop 2x1+2+0 +repage -set label Top -repage +2+1 \) \
-    -endian MSB -compress RLE im-layered.psd
-  pt_dump im-layered im-layered.psd im-layered.mdump
-  expect "im-layered: the layers psd-tools reads" "$(json im-layered.mdump/header.json '"|".join("%s %d %d %d %d %s" % (l["name"], l["top"], l["left"], l["bottom"], l["right"], l["channels"]) for l in d["layers"])')" \
-    "Bottom 0 1 2 3 [0, 1, 2]|Top 1 2 2 4 [0, 1, 2]"
-  write_bytes expected.raw 255 0 0 0 255 0 0 0 0 255 255 255
-  same_file "im-layered: the bottom layer" im-layered.mdump/layer-0.raw expected.raw
-  write_bytes expected.raw 0 0 255 128 128 128
-  same_file "im-layered: the top layer" im-layered.mdump/layer-1.raw expected.raw
-  "$M" $S -depth 8 rgb:rgb8.raw -endian MSB -compress Zip im-zip.psd
-  status=0
-  "$PT" dump im-zip.psd im-zip.mdump > zip-error.txt 2>&1 || status=$?
-  [ "$status" -ne 0 ] || fail "psd-tools reads the ZIP composite of magick"
-  contains "$(cat zip-error.txt)" "Decompressed length mismatch" || fail "psd-tools dump of a ZIP composite of magick: $(cat zip-error.txt)"
-  ok "psd-tools rejects the ZIP composite of magick -compress Zip (Decompressed length mismatch)"
-
-  msg "magick reads what psd-tools writes"
-  for c in RAW RLE; do
-    im_reads "rgb8-$c" "rgb8-$c.psd" 8 rgb rgb8.raw
-    im_reads "rgb16-$c" "rgb16-$c.psd" 16 rgb rgb16.raw
-    im_reads "rgb32-$c" "rgb32-$c.psd" 32 rgb rgb32.raw
-  done
-  for c in ZIP ZIP_WITH_PREDICTION; do
-    status=0
-    "$M" "rgb8-$c.psd[0]" -format '%w' info: > zip-warning.txt 2>&1 || status=$?
-    [ "$status" -ne 0 ] || fail "magick reads the $c composite of a file without layers"
-    contains "$(cat zip-warning.txt)" "CompressionNotSupported" || fail "magick, $c composite: $(cat zip-warning.txt)"
-    ok "magick does not read a $c composite (CompressionNotSupported)"
-  done
-  im_reads gray8 gray8.psd 8 gray gray8.raw
-  im_reads gray16 gray16.psd 16 gray gray16.raw
-  im_reads cmyk8 cmyk8.psd 8 cmyk cmyk8.raw
-  im_reads cmyk16 cmyk16.psd 16 cmyk cmyk16.raw
-  im_reads rgba8 rgba8.psd 8 rgba rgba8.raw
-  im_reads bitmap bitmap.psd 8 gray bilevel8.raw
-  im_reads indexed indexed.psd 8 rgb indexed-rgb.raw
-  im_reads psb8 psb8.psd 8 rgb rgb8.raw
-  "$M" icc.psd[0] icc-out.icc
-  same_file "icc: magick reads the profile psd-tools writes" icc-out.icc test.icc
-  im_reads layers8 layers8.psd 8 rgba rgba8.raw
-  expect "layers8: the layers magick reads" "$("$M" layers8.psd -format '%l %g|' info: | tr -d '\r')" " 4x2+0+0|Bottom 2x2+1+0|Top 2x1+0+1|"
-  raw_of "layers8.psd[1]" 8 rgba > im.raw
-  same_file "layers8: magick reads the bottom layer" im.raw bottom8.raw
-  im_reads layers16 layers16.psd 16 rgba rgba16.raw
-  expect "layers16: magick reads the Lr16 layers" "$("$M" layers16.psd -format '%l %g|' info: | tr -d '\r')" " 4x2+0+0|Bottom 2x2+1+0|Top 2x1+0+1|"
-  raw_of "layers16.psd[1]" 16 rgba > im.raw
-  same_file "layers16: magick reads the bottom layer (ZIP with prediction)" im.raw bottom16.raw
-  im_reads layers32 layers32.psd 32 rgba rgba32.raw
-  raw_of "layers32.psd[1]" 32 rgba > im.raw
-  same_file "layers32: magick reads the bottom layer of the Lr32 block (ZIP)" im.raw bottom32.raw
-  # magick merges the layers: the opaque layer over the whole image.
-  im_reads nocomposite nocomposite.psd 8 rgb rgb8.raw
 
   cd ..
   ok "all tests passed"
