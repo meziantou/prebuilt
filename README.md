@@ -11,6 +11,12 @@ The binaries are available from:
   string ffmpeg = await Meziantou.Prebuilt.PrebuiltTools.Ffmpeg.GetOrDownloadAsync();
   ```
 
+  It can also download them at build time, and copy them next to the application:
+
+  ```xml
+  <PrebuiltTool Include="ffmpeg" RuntimeIdentifiers="linux-x64" />
+  ```
+
   See [src/Meziantou.Prebuilt/README.md](src/Meziantou.Prebuilt/README.md) for details.
 
 ## iso-jpeg

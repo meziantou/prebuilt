@@ -32,6 +32,32 @@ On `win-arm64`, a tool that is not built for Arm64 (e.g. `pngout`) falls back to
 string pngout = await PrebuiltTools.Pngout.GetOrDownloadAsync(allowEmulation: false); // throws PlatformNotSupportedException on win-arm64
 ```
 
+## Download the tools at build time
+
+By default, a tool is downloaded the first time the application uses it. Add `PrebuiltTool` items to the project to download it during the build instead, and ship it with the application:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Meziantou.Prebuilt" Version="..." />
+
+  <PrebuiltTool Include="ffmpeg" />
+  <PrebuiltTool Include="cwebp" RuntimeIdentifiers="linux-x64;linux-arm64" />
+</ItemGroup>
+```
+
+The files are copied to the `prebuilt-tools` folder of the output and publish folders of the application. A library can have `PrebuiltTool` items too: the applications that reference it download the tools, for their own platform. The code does not change: `GetOrDownloadAsync` looks for the tool in this folder (`PrebuiltToolCache.BundledToolsDirectory`), then in the cache, and only then downloads it.
+
+- `Include` is the name of the tool in the release files (`PrebuiltTool.Name`: `ffmpeg`, `7zz`, `hb-shape`, ...), not the name of the C# property.
+- The platforms are the `RuntimeIdentifiers` of the item, or else the `RuntimeIdentifier` of the project (`dotnet publish -r linux-x64`), or else its `RuntimeIdentifiers`, or else the platform of the machine that builds. `linux-musl-*` uses the `linux-*` files, as at runtime. The build fails when a tool does not exist for a platform.
+- The files are downloaded to the [cache](#cache), checked against their SHA-256, and reused by the next builds. Set the `PrebuiltToolsCacheDirectory` property to use another folder.
+- Set the `PrebuiltToolsDownload` property to `false` to neither download nor copy the tools: the application then downloads them at runtime.
+- The [tools with their files](#tools-with-their-files) are copied as their `.tar.gz` archive, and extracted to the cache the first time they are used: the application does not download them, but the cache folder must be writable.
+- A Linux or macOS application built on Windows loses the execute permission of its tools. `GetOrDownloadAsync` sets it back, or copies the tool to the cache when the folder of the application is read-only.
+- The container images built by the .NET SDK (`dotnet publish -t:PublishContainer`) include the tools for the platform of the image, even when the application is built on Windows or macOS without a `RuntimeIdentifier`. With a `Dockerfile` that builds for another platform than its own, pass the platform to `dotnet publish` (`-r linux-arm64`, or `-a $TARGETARCH`).
+- The tools of a single-file application are in the `prebuilt-tools` folder next to it.
+- The projects need the .NET 10 SDK or later, or Visual Studio 2026 or later.
+- The application then redistributes the tools: check their licenses. Some are under the GPL (`ffmpeg`, `x265`, `pngquant`, ...), and the files of the release do not include the license texts.
+
 ## IsoJpeg
 
 `PrebuiltTools.IsoJpeg` is the `jpeg` command-line tool of [thorfdbg/libjpeg](https://github.com/thorfdbg/libjpeg), the ISO JPEG reference codec: a JPEG encoder and decoder that shares no code with libjpeg-turbo, with arithmetic coding, 12-bit samples, and the progressive and hierarchical processes. It is published as `iso-jpeg`, as `jpeg` says too little: the cached file is `iso-jpeg` (`iso-jpeg.exe` on Windows).

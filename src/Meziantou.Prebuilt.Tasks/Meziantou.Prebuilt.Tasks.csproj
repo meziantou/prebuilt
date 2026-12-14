@@ -1,0 +1,27 @@
+<Project Sdk="Meziantou.NET.Sdk">
+
+  <!--
+    The MSBuild task of the Meziantou.Prebuilt package: this project is not a package of its own,
+    its assembly is in the tasks folder of Meziantou.Prebuilt.
+
+    It compiles the sources of Meziantou.Prebuilt rather than referencing the project: the assembly
+    has no dependency to load in the MSBuild process, and Meziantou.Prebuilt can reference this
+    project to pack it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IncludeSharedHttpClient>true</IncludeSharedHttpClient>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Meziantou.Prebuilt\*.cs" LinkBase="Meziantou.Prebuilt" />
+    <EmbeddedResource Include="$(PrebuiltManifestPath)" LogicalName="Meziantou.Prebuilt.prebuilt-tools.json" Condition="'$(PrebuiltManifestPath)' != ''" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MSBuild provides its assemblies -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.0.2" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

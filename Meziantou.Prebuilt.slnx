@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Meziantou.Prebuilt.Tasks/Meziantou.Prebuilt.Tasks.csproj" />
     <Project Path="src/Meziantou.Prebuilt/Meziantou.Prebuilt.csproj" />
   </Folder>
   <Folder Name="/tests/">
