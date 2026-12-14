@@ -22,7 +22,7 @@ defaults:
     shell: pwsh
 
 env:
-  VERSION: 3.17.5
+  VERSION: 3.17.6
   # Read by scripts/Get-BuildPlan.ps1: true builds everything (workflow_dispatch input).
   FORCE_REBUILD: ${{ inputs.rebuild == true }}
   PNGOUT_VERSION: 1.0.0 # http://advsys.net/ken/utils.htm#pngout - manual version
@@ -69,7 +69,7 @@ env:
   DIRECTXMATH_VERSION: "jun2026" # https://github.com/microsoft/DirectXMath/releases - the DirectXMath of the MinGW build of DirectXTex
   DIRECTX_HEADERS_VERSION: "1.620.2" # https://github.com/microsoft/DirectX-Headers/releases - the DirectX-Headers of the MinGW build of DirectXTex; tags have a leading v
   ICCDEV_VERSION: "2.4.2.6" # https://github.com/InternationalColorConsortium/iccDEV/releases - iccFromXml/iccToXml/iccApplyNamedCmm/..., the iccMAX tools of iccDEV (formerly DemoIccMAX), built from tag v<version>
-  ICCDEV_LIBRARY_VERSION: "2.3.2.5" # ICCPROFLIBVER of IccProfLib/IccProfLibVer.h at ICCDEV_VERSION, the version the tools print - scripts/build-iccdev.sh fails when it is not
+  ICCDEV_LIBRARY_VERSION: "2.4.2.6" # ICCPROFLIBVER of IccProfLib/IccProfLibVer.h at ICCDEV_VERSION, the version the tools print - scripts/build-iccdev.sh fails when it is not
   LIBXML2_VERSION: "2.15.4" # https://download.gnome.org/sources/libxml2/ - the XML parser of the iccDEV XML tools
   NLOHMANN_JSON_VERSION: "3.12.0" # https://github.com/nlohmann/json/releases - the JSON library of the iccDEV JSON tools; tags have a leading v
   OPENCV_VERSION: "4.14.0" # https://github.com/opencv/opencv/releases - the OpenCV of opencv-oracle (scripts/opencv-oracle.cpp), built from the release tag; 4.x: the module names of OpenCV 5 differ

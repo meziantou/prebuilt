@@ -344,6 +344,8 @@ chunk_order() {
 # of sampling-<compression>; and of order-tiled-RANDOM_Y.exr, the file itself
 # (no compression), whose tiles are shuffled the same way on every target.
 # A failed run prints the hashes it found.
+# The LJ2K ones are those of OpenEXR 3.5.4 and later: its OpenJPH 0.33 inverts
+# the lookup table of the lossy channels precisely, closer to the source.
 expected_hash() {
   case "$1" in
     scanline-PXR24-FLOAT) echo 074d0dccbc5d2deb7a64269c1d57e1b1ca60336dde4c9ca980648285678f650c ;;
@@ -353,8 +355,8 @@ expected_hash() {
     scanline-DWAA-FLOAT) echo 821510b3aeb7b5ccaf19b659b887f4e17df902875a23e3487098fa36316d711a ;;
     scanline-DWAB-HALF) echo 394743086f418450018cc00c6c1242692cbd1a3b4ec90b98895c136b0dec8b50 ;;
     scanline-DWAB-FLOAT) echo 821510b3aeb7b5ccaf19b659b887f4e17df902875a23e3487098fa36316d711a ;;
-    scanline-LJ2K-HALF) echo 95ea07c80015da29bb280286cb372c5b74725dc3932136b51ba202abca4d21fa ;;
-    scanline-LJ2K-FLOAT) echo f43302be01b3ed447a850df8f43913addb5cc03c53bb02e59e368a717bb12ccf ;;
+    scanline-LJ2K-HALF) echo 0b6bb73fc8e703dd902d18cd26614b934df282de3ddfcd8cf31b0083e5ed4aed ;;
+    scanline-LJ2K-FLOAT) echo 7e966c4cd6a9d16b8aa1e69fa494dc1428e95e68ba9ae29feffc49e24932fc0b ;;
     tiled-PXR24-FLOAT) echo 074d0dccbc5d2deb7a64269c1d57e1b1ca60336dde4c9ca980648285678f650c ;;
     tiled-B44-HALF) echo f17b8f8030990185ab9a6318f3e2ec610505375710ef379bfb6ce630afdfe5ec ;;
     tiled-B44A-HALF) echo f17b8f8030990185ab9a6318f3e2ec610505375710ef379bfb6ce630afdfe5ec ;;
@@ -362,8 +364,8 @@ expected_hash() {
     tiled-DWAA-FLOAT) echo 821510b3aeb7b5ccaf19b659b887f4e17df902875a23e3487098fa36316d711a ;;
     tiled-DWAB-HALF) echo 394743086f418450018cc00c6c1242692cbd1a3b4ec90b98895c136b0dec8b50 ;;
     tiled-DWAB-FLOAT) echo 821510b3aeb7b5ccaf19b659b887f4e17df902875a23e3487098fa36316d711a ;;
-    tiled-LJ2K-HALF) echo 18633c1a8d93c9cd597d76110d3433def35a19c709369eead143fbe91c19febd ;;
-    tiled-LJ2K-FLOAT) echo 0a829cc787e4107fa70f385a5b61048b5e1cc65bdd4fc6a8240be703d32bf552 ;;
+    tiled-LJ2K-HALF) echo 77d957f7499dfd4a505790d5189282e4e6f8d78c0c66e5fe2df3f3167eec8963 ;;
+    tiled-LJ2K-FLOAT) echo 58bc8f7e8c73e00d3857abfafa62d121e5806e957cff2e3294e948a62d89feb0 ;;
     sampling-B44) echo 1f7bcaca0afeffe8deef28663845f1f1f171ec78a90e4517284ddc6e331b1905 ;;
     sampling-B44A) echo 1f7bcaca0afeffe8deef28663845f1f1f171ec78a90e4517284ddc6e331b1905 ;;
     sampling-DWAA) echo 537c53dffd168e8b2b47df38eff75884317b9d6b21d68c200779be44cf5b83a3 ;;
@@ -867,17 +869,21 @@ EOF
   contains "$header" 'framesPerSecond (type rational): 24000/1001' || fail "exrheader: $header"
   ok "exrheader reads the attributes"
 
-  # A value of a known type with the wrong size: exr-from-raw writes it,
-  # OpenEXR refuses to read the file.
+  # A value of a known type with the wrong size: exr-from-raw writes it.
+  # Since 3.5.5, OpenEXR ignores the attribute and reads the rest of the file;
+  # before, it refused the file. exr-to-raw dumps its bytes, without a value.
   cat > broken-attribute.json <<EOF
 {"dataWindow": [0, 0, 3, 1], "compression": "NONE", "channels": [{"name": "R"}],
  "attributes": [{"name": "chromaticities", "type": "chromaticities", "data": "0000803f"}]}
 EOF
   write_exr broken-attribute.json broken-attribute.exr nocheck
-  status=0
-  "$TO_RAW" broken-attribute.exr broken-attribute 2> /dev/null || status=$?
-  [ "$status" -eq 1 ] || fail "exr-to-raw broken-attribute.exr exits with $status, not 1"
-  ok "a chromaticities attribute of 4 bytes is written; OpenEXR refuses the file"
+  dump broken-attribute.exr broken-attribute
+  assert_json broken-attribute/header.json '{"name": "chromaticities", "type": "chromaticities", "data": "0000803f"}'
+  rewrite broken-attribute.exr broken-attribute
+  header="$("$(tool exrheader)" broken-attribute.exr)" || fail "exrheader broken-attribute.exr failed"
+  contains "$header" 'dataWindow (type box2i): (0 0) - (3 1)' || fail "exrheader: $header"
+  contains "$header" 'chromaticities' && fail "exrheader reads a chromaticities attribute of 4 bytes: $header"
+  ok "a chromaticities attribute of 4 bytes is written and dumped; OpenEXR ignores it and reads the file"
 
   # -------------------------------------------------------------------------
   msg "the OpenEXR utilities"

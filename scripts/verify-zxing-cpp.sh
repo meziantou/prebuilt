@@ -154,8 +154,10 @@ zint_matrix() {
 
 # reader_matrix <file>: the module matrix ZXingReader detects (-symbol), one
 # line of 0 and 1 per row. It prints two rows per line, with half blocks
-# (U+2580 upper, U+2584 lower, U+2588 full), and a quiet zone of one module
-# around the symbol, which is removed here.
+# (U+2580 upper, U+2584 lower, U+2588 full), and a quiet zone around the symbol
+# (10 modules since 3.2.0, 1 before), which is removed here: its width is the
+# number of blank rows above the symbol, the first row of QR Code, Micro QR and
+# rMQR symbols being never blank.
 reader_matrix() {
   "$READER" -symbol "$1" | tr -d '\r' | sed -n '/^Symbol:$/,$p' | sed '1d' \
     | sed -e 's/ /0/g' -e "s/$(printf '\342\226\200')/1/g" -e "s/$(printf '\342\226\204')/2/g" -e "s/$(printf '\342\226\210')/3/g" \
@@ -170,11 +172,12 @@ reader_matrix() {
         rows[n++] = top; rows[n++] = bottom
       }
       END {
-        # Rows 1 to n-2 without the quiet zone; the last line can have a
-        # bottom row past the quiet zone.
-        last = n - 2
-        if (rows[last] ~ /^0*$/ && rows[last - 1] ~ /^0*$/) last--
-        for (i = 1; i < last; i++) print substr(rows[i], 2, length(rows[i]) - 2)
+        quiet = 0
+        while (quiet < n && rows[quiet] ~ /^0*$/) quiet++
+        # The symbols have an odd number of rows: the bottom half of the last
+        # line is a row past the quiet zone.
+        last = n - 1 - quiet
+        for (i = quiet; i < last; i++) print substr(rows[i], quiet + 1, length(rows[i]) - 2 * quiet)
       }'
 }
 

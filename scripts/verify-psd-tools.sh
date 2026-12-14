@@ -151,6 +151,17 @@ json() {
   "$PY" -I -c 'import json, sys; d = json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$1" "$2" | tr -d '\r'
 }
 
+# pinned_sha256 <file>: the SHA-256 of a file psd-tools wrote, with the version
+# of psd-tools in its version info resource (UTF-16BE) replaced by the one the
+# PIN_* values were computed with, so that they do not change with each release.
+pinned_sha256() {
+  "$PY" -I -c 'import hashlib, sys
+data = open(sys.argv[1], "rb").read()
+old, new = (("psd-tools " + v).encode("utf-16-be") for v in sys.argv[2:4])
+if old not in data: sys.exit("no psd-tools " + sys.argv[2] + " in " + sys.argv[1])
+print(hashlib.sha256(data.replace(old, new)).hexdigest())' "$1" "$PSD_TOOLS_VERSION" "$PIN_VERSION" | tr -d '\r'
+}
+
 # write_desc <file> <JSON>: a description for psd-tools write.
 write_desc() {
   printf '%s\n' "$2" > "$1"
@@ -372,15 +383,15 @@ psd_tools_tests() {
   same_file "nocomposite: the stored composite is white" nocomposite.dump/composite.raw white.raw
 
   msg "the same bytes on every runtime identifier"
-  expect "rgb16-ZIP_WITH_PREDICTION.psd" "$(sha256_of rgb16-ZIP_WITH_PREDICTION.psd)" "$PIN_RGB16_ZIPP"
-  expect "layers8.psd" "$(sha256_of layers8.psd)" "$PIN_LAYERS8"
+  expect "rgb16-ZIP_WITH_PREDICTION.psd" "$(pinned_sha256 rgb16-ZIP_WITH_PREDICTION.psd)" "$PIN_RGB16_ZIPP"
+  expect "layers8.psd" "$(pinned_sha256 layers8.psd)" "$PIN_LAYERS8"
   # The ZIP data depends on the zlib of the Python: zlib on Linux and macOS,
   # zlib-ng on Windows (the MSVC build of python-build-standalone), which
   # compresses the layers of layers32.psd to other bytes (the same pixels).
   if [ "$TARGET" = win-x64 ]; then
-    expect "layers32.psd (zlib-ng)" "$(sha256_of layers32.psd)" "$PIN_LAYERS32_ZLIB_NG"
+    expect "layers32.psd (zlib-ng)" "$(pinned_sha256 layers32.psd)" "$PIN_LAYERS32_ZLIB_NG"
   else
-    expect "layers32.psd" "$(sha256_of layers32.psd)" "$PIN_LAYERS32"
+    expect "layers32.psd" "$(pinned_sha256 layers32.psd)" "$PIN_LAYERS32"
   fi
 
   # -------------------------------------------------------------------------
@@ -472,6 +483,8 @@ psd_tools_tests() {
   ok "all tests passed"
 }
 
+# The psd-tools version the files of the PIN_* values have (pinned_sha256).
+PIN_VERSION="1.26.1"
 PIN_RGB16_ZIPP="ae58095929cb4915fc84bfa55071f07301b00a100bbc2f66b332f4b38d5cdc7d"
 PIN_LAYERS8="1d2fa407d31194c28b622af20d4d11bfaf2c06726c887908b670ac95a7cad44f"
 PIN_LAYERS32="eb78bca91fe6ac9c825ad7e2db1134aa47de2160dbb8efdadcc397989a5946c5"
