@@ -13,6 +13,8 @@ namespace Meziantou.Prebuilt;
 /// An archive (<see cref="PrebuiltToolAsset.IsArchive"/>) is extracted to a temporary folder once checked, and that
 /// folder is then moved to the folder of the executable: the executable exists only once every file is in place.
 /// Concurrent calls for the same file in the same process share a single download.
+/// Nothing is downloaded for a tool that was copied next to the application at build time with a <c>PrebuiltTool</c>
+/// MSBuild item: see <see cref="BundledToolsDirectory"/>.
 /// </remarks>
 public sealed class PrebuiltToolCache
 {
@@ -21,7 +23,13 @@ public sealed class PrebuiltToolCache
     // In-flight downloads, keyed by final path, shared by all the instances that use the same cache folder
     private static readonly Dictionary<string, PendingDownload> PendingDownloads = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
+    private const UnixFileMode ReadAndExecuteMode =
+        UnixFileMode.UserRead | UnixFileMode.UserExecute |
+        UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+        UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+
     private readonly HttpClient _httpClient;
+    private readonly string? _bundledToolsDirectory;
 
     /// <summary>Initializes a new instance of the <see cref="PrebuiltToolCache"/> class.</summary>
     /// <param name="cacheDirectory">The folder to store the tools in. Defaults to <see cref="DefaultCacheDirectory"/>.</param>
@@ -30,7 +38,13 @@ public sealed class PrebuiltToolCache
     /// redirect to the storage that serves the files. Defaults to a shared instance that follows them.
     /// </param>
     public PrebuiltToolCache(string? cacheDirectory = null, HttpClient? httpClient = null)
+        : this(cacheDirectory, httpClient, BundledToolsDirectory)
     {
+    }
+
+    internal PrebuiltToolCache(string? cacheDirectory, HttpClient? httpClient, string? bundledToolsDirectory)
+    {
+        _bundledToolsDirectory = bundledToolsDirectory;
         CacheDirectory = Path.GetFullPath(cacheDirectory ?? DefaultCacheDirectory);
         _httpClient = httpClient ?? SharedHttpClient.InstanceWithAutoRedirect;
     }
@@ -38,6 +52,13 @@ public sealed class PrebuiltToolCache
     // Declared before Default: static initializers run in textual order
     /// <summary>Gets the default cache folder: <c>Meziantou.Prebuilt</c> in the local application data folder.</summary>
     public static string DefaultCacheDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Meziantou.Prebuilt");
+
+    /// <summary>Gets the folder of the tools copied next to the application at build time: <c>prebuilt-tools</c> in <see cref="AppContext.BaseDirectory"/>. The folder may not exist.</summary>
+    /// <remarks>
+    /// The <c>PrebuiltTool</c> MSBuild items of the application fill it. Every cache looks there before it downloads a file.
+    /// An executable is used from there; an archive (<see cref="PrebuiltToolAsset.IsArchive"/>) is extracted to the cache folder on first use.
+    /// </remarks>
+    public static string BundledToolsDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "prebuilt-tools");
 
     /// <summary>Gets a cache stored in <see cref="DefaultCacheDirectory"/>.</summary>
     public static PrebuiltToolCache Default { get; } = new();
@@ -53,11 +74,16 @@ public sealed class PrebuiltToolCache
     {
         ArgumentNullException.ThrowIfNull(asset);
 
-        var folderName = asset.Version + "-" + asset.RuntimeIdentifier + "-" + asset.Sha256[..16];
-        return Path.Combine(CacheDirectory, asset.Tool.Name, folderName, asset.ExecutableName);
+        return Path.Combine(CacheDirectory, asset.Tool.Name, GetFolderName(asset), asset.ExecutableName);
     }
 
-    /// <summary>Indicates whether the file is already downloaded.</summary>
+    /// <summary>Gets the path of the release file in <see cref="BundledToolsDirectory"/>, relative to that folder. An archive is kept as is.</summary>
+    internal static string GetBundledRelativePath(PrebuiltToolAsset asset)
+        => Path.Combine(asset.Tool.Name, GetFolderName(asset), asset.IsArchive ? asset.FileName : asset.ExecutableName);
+
+    private static string GetFolderName(PrebuiltToolAsset asset) => asset.Version + "-" + asset.RuntimeIdentifier + "-" + asset.Sha256[..16];
+
+    /// <summary>Indicates whether the file is already in the cache folder. <see cref="BundledToolsDirectory"/> is not taken into account.</summary>
     public bool IsCached(PrebuiltToolAsset asset) => File.Exists(GetPath(asset));
 
     /// <summary>Downloads the tool for a runtime identifier, unless it is already in the cache.</summary>
@@ -82,6 +108,11 @@ public sealed class PrebuiltToolCache
         ArgumentNullException.ThrowIfNull(tool);
 
         var asset = tool.GetAsset(runtimeIdentifier, allowEmulation);
+        if (runtimeIdentifier is null && allowEmulation)
+        {
+            asset = PreferBundledAsset(asset, tool, PrebuiltTools.ProcessRuntimeIdentifier);
+        }
+
         if (asset is null)
         {
             var rid = runtimeIdentifier ?? PrebuiltTools.CurrentRuntimeIdentifier ?? "the current platform";
@@ -91,19 +122,84 @@ public sealed class PrebuiltToolCache
         return GetOrDownloadAsync(asset, cancellationToken);
     }
 
-    /// <summary>Downloads the file, unless it is already in the cache.</summary>
+    /// <summary>
+    /// An application built for x64 that runs on an Arm64 machine through emulation comes with the x64 tools:
+    /// they are used rather than downloading the Arm64 ones.
+    /// </summary>
+    internal PrebuiltToolAsset? PreferBundledAsset(PrebuiltToolAsset? asset, PrebuiltTool tool, string? processRuntimeIdentifier)
+    {
+        if (processRuntimeIdentifier is null || (asset is not null && GetBundledFile(asset) is not null))
+            return asset;
+
+        var processAsset = tool.GetAsset(processRuntimeIdentifier);
+        return processAsset is not null && GetBundledFile(processAsset) is not null ? processAsset : asset;
+    }
+
+    /// <summary>Downloads the file, unless it is already in the cache or in <see cref="BundledToolsDirectory"/>.</summary>
     /// <returns>The full path of the executable.</returns>
     /// <exception cref="InvalidDataException">The downloaded file does not match the expected size or SHA-256.</exception>
     /// <remarks>
     /// Concurrent calls for the same file share a single download. Cancelling one call does not cancel the download
     /// for the other callers; the download is cancelled only once every caller waiting for it has been cancelled.
     /// </remarks>
-    public async Task<string> GetOrDownloadAsync(PrebuiltToolAsset asset, CancellationToken cancellationToken = default)
+    public Task<string> GetOrDownloadAsync(PrebuiltToolAsset asset, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(asset);
 
+        if (!asset.IsArchive && GetBundledFile(asset) is { } bundledPath && TryMakeExecutable(bundledPath))
+            return Task.FromResult(bundledPath);
+
+        return GetOrDownloadAsync(asset, GetPath(asset), extractArchive: true, cancellationToken);
+    }
+
+    /// <summary>Downloads the release file, unless it is already in the cache. Contrary to <see cref="GetOrDownloadAsync(PrebuiltToolAsset, CancellationToken)"/>, an archive is not extracted.</summary>
+    /// <returns>The full path of the release file.</returns>
+    internal Task<string> GetOrDownloadReleaseFileAsync(PrebuiltToolAsset asset, CancellationToken cancellationToken)
+    {
+        // Next to the folder the archive is extracted to
+        var path = asset.IsArchive ? Path.Combine(CacheDirectory, asset.Tool.Name, GetFolderName(asset) + ".tar.gz") : GetPath(asset);
+        return GetOrDownloadAsync(asset, path, extractArchive: false, cancellationToken);
+    }
+
+    private string? GetBundledFile(PrebuiltToolAsset asset)
+    {
+        if (_bundledToolsDirectory is null)
+            return null;
+
+        var path = Path.Combine(_bundledToolsDirectory, GetBundledRelativePath(asset));
+        return File.Exists(path) ? path : null;
+    }
+
+    // The execute permission is lost when the application is built on Windows. It cannot be set back
+    // when the folder of the application is read-only: the tool is then copied to the cache folder.
+    private static bool TryMakeExecutable(string path)
+    {
+        if (OperatingSystem.IsWindows())
+            return true;
+
+        try
+        {
+            var mode = File.GetUnixFileMode(path);
+            if ((mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) == UnixFileMode.None)
+            {
+                File.SetUnixFileMode(path, mode | ReadAndExecuteMode);
+            }
+
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<string> GetOrDownloadAsync(PrebuiltToolAsset asset, string path, bool extractArchive, CancellationToken cancellationToken)
+    {
         // A file only gets to its final path once its checksum has been validated
-        var path = GetPath(asset);
         if (File.Exists(path))
             return path;
 
@@ -116,7 +212,7 @@ public sealed class PrebuiltToolCache
             {
                 download = new PendingDownload();
                 PendingDownloads.Add(path, download);
-                download.Task = Task.Run(() => DownloadToCacheAsync(asset, path, download), CancellationToken.None);
+                download.Task = Task.Run(() => DownloadToCacheAsync(asset, path, extractArchive, download), CancellationToken.None);
             }
 
             download.WaiterCount++;
@@ -150,7 +246,7 @@ public sealed class PrebuiltToolCache
         }
     }
 
-    private async Task DownloadToCacheAsync(PrebuiltToolAsset asset, string path, PendingDownload download)
+    private async Task DownloadToCacheAsync(PrebuiltToolAsset asset, string path, bool extractArchive, PendingDownload download)
     {
         try
         {
@@ -160,7 +256,7 @@ public sealed class PrebuiltToolCache
 
             var cancellationToken = download.CancellationToken;
             var directory = Path.GetDirectoryName(path)!;
-            if (asset.IsArchive)
+            if (asset.IsArchive && extractArchive)
             {
                 await DownloadArchiveToCacheAsync(asset, path, directory, cancellationToken).ConfigureAwait(false);
                 return;
@@ -168,17 +264,14 @@ public sealed class PrebuiltToolCache
 
             Directory.CreateDirectory(directory);
 
-            var tempPath = Path.Combine(directory, asset.ExecutableName + "." + Guid.NewGuid().ToString("N") + ".tmp");
+            var tempPath = Path.Combine(directory, Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
                 await DownloadAsync(asset, tempPath, cancellationToken).ConfigureAwait(false);
 
-                if (!OperatingSystem.IsWindows())
+                if (!OperatingSystem.IsWindows() && !asset.IsArchive)
                 {
-                    File.SetUnixFileMode(tempPath,
-                        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
-                        UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
-                        UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                    File.SetUnixFileMode(tempPath, ReadAndExecuteMode | UnixFileMode.UserWrite);
                 }
 
                 try
@@ -239,9 +332,7 @@ public sealed class PrebuiltToolCache
 
             if (!OperatingSystem.IsWindows())
             {
-                File.SetUnixFileMode(extractedExecutable, File.GetUnixFileMode(extractedExecutable) |
-                    UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
-                    UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                File.SetUnixFileMode(extractedExecutable, File.GetUnixFileMode(extractedExecutable) | ReadAndExecuteMode);
             }
 
             // A folder without the executable is what an interrupted older version could leave
@@ -268,43 +359,59 @@ public sealed class PrebuiltToolCache
 
     private async Task DownloadAsync(PrebuiltToolAsset asset, string destinationPath, CancellationToken cancellationToken)
     {
+        if (GetBundledFile(asset) is { } bundledPath)
+        {
+            var bundledFile = new FileStream(bundledPath, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.Asynchronous);
+            await using (bundledFile.ConfigureAwait(false))
+            {
+                await CopyAndVerifyAsync(asset, bundledFile, bundledPath, destinationPath, cancellationToken).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
         using var response = await _httpClient.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
         var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         await using (source.ConfigureAwait(false))
         {
-            var destination = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, FileOptions.Asynchronous);
-            await using (destination.ConfigureAwait(false))
+            await CopyAndVerifyAsync(asset, source, asset.DownloadUrl.ToString(), destinationPath, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task CopyAndVerifyAsync(PrebuiltToolAsset asset, Stream source, string sourceName, string destinationPath, CancellationToken cancellationToken)
+    {
+        var destination = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, FileOptions.Asynchronous);
+        await using (destination.ConfigureAwait(false))
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
+            try
             {
-                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
-                try
+                long totalBytes = 0;
+                int bytesRead;
+                while ((bytesRead = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
                 {
-                    long totalBytes = 0;
-                    int bytesRead;
-                    while ((bytesRead = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-                    {
-                        totalBytes += bytesRead;
-                        if (totalBytes > asset.Size)
-                            throw new InvalidDataException($"The download of '{asset.DownloadUrl}' is larger than the expected {asset.Size} bytes.");
+                    totalBytes += bytesRead;
+                    if (totalBytes > asset.Size)
+                        throw new InvalidDataException($"The file '{sourceName}' is larger than the expected {asset.Size} bytes.");
 
-                        hash.AppendData(buffer, 0, bytesRead);
-                        await destination.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken).ConfigureAwait(false);
-                    }
-
-                    if (totalBytes != asset.Size)
-                        throw new InvalidDataException($"The download of '{asset.DownloadUrl}' has {totalBytes} bytes, expected {asset.Size} bytes.");
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(buffer);
+                    hash.AppendData(buffer, 0, bytesRead);
+                    await destination.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken).ConfigureAwait(false);
                 }
 
-                var actualSha256 = Convert.ToHexString(hash.GetHashAndReset());
-                if (!string.Equals(actualSha256, asset.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"The SHA-256 of '{asset.DownloadUrl}' is {actualSha256}, expected {asset.Sha256}.");
+                if (totalBytes != asset.Size)
+                    throw new InvalidDataException($"The file '{sourceName}' has {totalBytes} bytes, expected {asset.Size} bytes.");
             }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+
+            var actualSha256 = Convert.ToHexString(hash.GetHashAndReset());
+            if (!string.Equals(actualSha256, asset.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"The SHA-256 of '{sourceName}' is {actualSha256}, expected {asset.Sha256}.");
         }
     }
 

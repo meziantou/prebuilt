@@ -9,7 +9,10 @@ public static class PrebuiltTools
     public static string ReleaseVersion => PrebuiltManifest.Embedded.ReleaseVersion;
 
     /// <summary>Gets the runtime identifier of the current machine (<c>win-x64</c>, <c>linux-arm64</c>, <c>osx-arm64</c>, ...), or <see langword="null"/> when the platform is not supported.</summary>
-    public static string? CurrentRuntimeIdentifier { get; } = GetCurrentRuntimeIdentifier();
+    public static string? CurrentRuntimeIdentifier { get; } = GetRuntimeIdentifier(RuntimeInformation.OSArchitecture);
+
+    /// <summary>Gets the runtime identifier of the current process: it differs from <see cref="CurrentRuntimeIdentifier"/> when the process is emulated.</summary>
+    internal static string? ProcessRuntimeIdentifier { get; } = GetRuntimeIdentifier(RuntimeInformation.ProcessArchitecture);
 
     /// <summary>zopfli, the Zopfli compression tool.</summary>
     public static PrebuiltTool Zopfli { get; } = new("zopfli");
@@ -444,7 +447,7 @@ public static class PrebuiltTools
         Unrar,
     ];
 
-    private static string? GetCurrentRuntimeIdentifier()
+    private static string? GetRuntimeIdentifier(Architecture processorArchitecture)
     {
         string? os = null;
         if (OperatingSystem.IsWindows())
@@ -460,7 +463,7 @@ public static class PrebuiltTools
             os = "osx";
         }
 
-        var architecture = RuntimeInformation.OSArchitecture switch
+        var architecture = processorArchitecture switch
         {
             Architecture.X64 => "x64",
             Architecture.Arm64 => "arm64",

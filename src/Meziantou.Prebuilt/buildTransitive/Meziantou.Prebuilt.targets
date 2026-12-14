@@ -1,0 +1,120 @@
+<Project>
+
+  <!--
+    Downloads the tools of the PrebuiltTool items at build time, and copies them to the output and
+    publish folders and to the container images, where Meziantou.Prebuilt finds them instead of
+    downloading them at runtime:
+
+      <PrebuiltTool Include="ffmpeg" />
+      <PrebuiltTool Include="cwebp" RuntimeIdentifiers="linux-x64;linux-arm64" />
+
+    Properties:
+      PrebuiltToolsDownload        false: do not download or copy anything
+      PrebuiltToolsCacheDirectory  the folder the files are downloaded to (default: the runtime cache folder)
+
+    Only the applications download the tools. The items of a library are used by the applications that
+    reference it: MSBuild builds a library without the runtime identifier of the application.
+  -->
+  <PropertyGroup>
+    <PrebuiltToolsDownload Condition="'$(PrebuiltToolsDownload)' == ''">true</PrebuiltToolsDownload>
+    <_PrebuiltTasksAssembly>$(MSBuildThisFileDirectory)..\tasks\net10.0\Meziantou.Prebuilt.Tasks.dll</_PrebuiltTasksAssembly>
+  </PropertyGroup>
+
+  <!-- The task targets .NET: Visual Studio and MSBuild.exe run it in another process -->
+  <UsingTask TaskName="Meziantou.Prebuilt.Tasks.DownloadPrebuiltTools" AssemblyFile="$(_PrebuiltTasksAssembly)" Runtime="NET" Condition="'$(MSBuildRuntimeType)' == 'Core'" />
+  <UsingTask TaskName="Meziantou.Prebuilt.Tasks.DownloadPrebuiltTools" AssemblyFile="$(_PrebuiltTasksAssembly)" Runtime="NET" TaskFactory="TaskHostFactory" Condition="'$(MSBuildRuntimeType)' != 'Core'" />
+
+  <!-- The PrebuiltTool items of the project and of the projects it references -->
+  <Target Name="GetPrebuiltTools"
+          DependsOnTargets="PrepareProjectReferences"
+          Condition="'$(PrebuiltToolsDownload)' == 'true'"
+          Returns="@(_PrebuiltToolToDownload)">
+    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
+             Targets="GetPrebuiltTools"
+             BuildInParallel="$(BuildInParallel)"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
+             Condition="'@(_MSBuildProjectReferenceExistent)' != '' AND '%(_MSBuildProjectReferenceExistent.Private)' != 'false' AND '%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'"
+             SkipNonexistentTargets="true">
+      <Output TaskParameter="TargetOutputs" ItemName="_PrebuiltToolToDownload" />
+    </MSBuild>
+
+    <ItemGroup>
+      <_PrebuiltToolToDownload Include="@(PrebuiltTool)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="DownloadPrebuiltTools"
+          DependsOnTargets="GetPrebuiltTools"
+          Condition="'$(PrebuiltToolsDownload)' == 'true' AND '$(HasRuntimeOutput)' == 'true'">
+    <PropertyGroup>
+      <_PrebuiltToolsRuntimeIdentifiers>$(RuntimeIdentifier)</_PrebuiltToolsRuntimeIdentifiers>
+      <_PrebuiltToolsRuntimeIdentifiers Condition="'$(_PrebuiltToolsRuntimeIdentifiers)' == ''">$(RuntimeIdentifiers)</_PrebuiltToolsRuntimeIdentifiers>
+      <_PrebuiltToolsCacheDirectory Condition="'$(PrebuiltToolsCacheDirectory)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PrebuiltToolsCacheDirectory)'))</_PrebuiltToolsCacheDirectory>
+    </PropertyGroup>
+
+    <Meziantou.Prebuilt.Tasks.DownloadPrebuiltTools
+        Tools="@(_PrebuiltToolToDownload)"
+        RuntimeIdentifiers="$(_PrebuiltToolsRuntimeIdentifiers)"
+        CacheDirectory="$(_PrebuiltToolsCacheDirectory)"
+        Condition="'@(_PrebuiltToolToDownload)' != ''">
+      <Output TaskParameter="Files" ItemName="_PrebuiltToolFile" />
+    </Meziantou.Prebuilt.Tasks.DownloadPrebuiltTools>
+  </Target>
+
+  <!--
+    The files are not None or Content items: these are also copied to the output of the projects
+    that reference this one, which may be built for another platform.
+  -->
+  <Target Name="CopyPrebuiltToolsToOutputDirectory"
+          AfterTargets="CopyFilesToOutputDirectory"
+          DependsOnTargets="DownloadPrebuiltTools">
+    <Copy SourceFiles="@(_PrebuiltToolFile)"
+          DestinationFiles="@(_PrebuiltToolFile->'$(OutDir)prebuilt-tools\%(RelativePath)')"
+          SkipUnchangedFiles="true"
+          Condition="'@(_PrebuiltToolFile)' != ''">
+      <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+
+  <Target Name="AddPrebuiltToolsToPublish"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="DownloadPrebuiltTools">
+    <ItemGroup>
+      <!-- A tool must be a file next to a single-file application for the application to start it -->
+      <ResolvedFileToPublish Include="@(_PrebuiltToolFile)"
+                             RelativePath="prebuilt-tools\%(_PrebuiltToolFile.RelativePath)"
+                             CopyToPublishDirectory="PreserveNewest"
+                             ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The image contains the publish folder. Without a RuntimeIdentifier, the .NET SDK only chooses the platform
+    of the image (Linux) once the application is published, with the tools of the machine that builds:
+    replace them. An image for several platforms is not concerned (no ContainerRuntimeIdentifier here):
+    the .NET SDK publishes the application for each one, with its RuntimeIdentifier.
+  -->
+  <Target Name="AddPrebuiltToolsToContainer"
+          AfterTargets="ComputeContainerConfig"
+          DependsOnTargets="GetPrebuiltTools"
+          Condition="'$(PrebuiltToolsDownload)' == 'true' AND '$(HasRuntimeOutput)' == 'true' AND '$(ContainerRuntimeIdentifier)' != ''">
+    <PropertyGroup>
+      <_PrebuiltToolsCacheDirectory Condition="'$(PrebuiltToolsCacheDirectory)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PrebuiltToolsCacheDirectory)'))</_PrebuiltToolsCacheDirectory>
+    </PropertyGroup>
+
+    <Meziantou.Prebuilt.Tasks.DownloadPrebuiltTools
+        Tools="@(_PrebuiltToolToDownload)"
+        RuntimeIdentifiers="$(ContainerRuntimeIdentifier)"
+        CacheDirectory="$(_PrebuiltToolsCacheDirectory)"
+        Condition="'@(_PrebuiltToolToDownload)' != ''">
+      <Output TaskParameter="Files" ItemName="_PrebuiltToolContainerFile" />
+    </Meziantou.Prebuilt.Tasks.DownloadPrebuiltTools>
+
+    <RemoveDir Directories="$(PublishDir)prebuilt-tools" Condition="'@(_PrebuiltToolContainerFile)' != ''" />
+    <Copy SourceFiles="@(_PrebuiltToolContainerFile)"
+          DestinationFiles="@(_PrebuiltToolContainerFile->'$(PublishDir)prebuilt-tools\%(RelativePath)')"
+          Condition="'@(_PrebuiltToolContainerFile)' != ''" />
+  </Target>
+
+</Project>
