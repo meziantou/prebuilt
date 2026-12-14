@@ -13,8 +13,8 @@
 # The tools are built with HIGH_BITDEPTH (RExt__HIGH_BIT_DEPTH_SUPPORT): one
 # encoder and one decoder for 8 to 16 bits and for the extended precision
 # processing of the range extensions, where the default build stops at 12 bits.
-# That configuration also leaves the SSE code paths of HM out, so every target
-# runs the same C++ code.
+# HM 20.0 and later have SSE4.1 and NEON code paths for that configuration too;
+# they must not change the streams or the decoded pictures.
 #
 # The configuration files of the encoder (cfg/ in the HM sources) are not
 # published: the encoder takes every parameter on its command line too.
@@ -142,7 +142,10 @@ fi
 if grep -q 'warnings-as-errors' "$hm_cmake"; then
   echo "warnings are still errors in $hm_cmake" >&2; exit 1
 fi
-grep -Eq '^if\( \(? ?\(? ?UNIX OR MINGW ?\)? ?\)? AND NOT \(? ?CMAKE_SYSTEM_PROCESSOR MATCHES "arm64\|aarch64\|ARM64" ?\)? ?\)$' "$hm_cmake" \
+# Without the white space: HM 20.0 writes the condition on several lines, and
+# adds one on CMAKE_OSX_ARCHITECTURES.
+grep -Eq 'if\(\(UNIXORMINGW\)ANDNOT\(?CMAKE_SYSTEM_PROCESSORMATCHES"arm64\|aarch64\|ARM64"\)?(ANDNOT\([^()]*\))?\)add_compile_options\("-msse4\.1"\)' \
+  <<< "$(tr -d '[:space:]' < "$hm_cmake")" \
   || { echo "the -msse4.1 option is not guarded in $hm_cmake" >&2; exit 1; }
 
 # The executables are written to bin/ in the sources, in a directory named
