@@ -299,6 +299,49 @@ if ! stamp_done "opus-$OPUS_VERSION"; then
   stamp_mark "opus-$OPUS_VERSION"
 fi
 
+if ! stamp_done "libogg-$LIBOGG_VERSION"; then
+  fetch libogg "https://github.com/xiph/ogg/releases/download/v$LIBOGG_VERSION/libogg-$LIBOGG_VERSION.tar.gz" \
+        "libogg-$LIBOGG_VERSION.tar.gz" "libogg-$LIBOGG_VERSION"
+  run_cmake libogg "$SRCDIR/libogg-$LIBOGG_VERSION" -DINSTALL_DOCS=OFF -DBUILD_TESTING=OFF
+  stamp_mark "libogg-$LIBOGG_VERSION"
+fi
+
+# libvorbis is the Vorbis encoder of ffmpeg (libvorbis); the native one,
+# vorbis, is experimental. Its CMakeLists.txt asks for CMake 2.8.12, which
+# CMake 4 refuses without CMAKE_POLICY_VERSION_MINIMUM. The configure script
+# is no alternative: it passes -force_cpusubtype_ALL to the linker on macOS.
+if ! stamp_done "libvorbis-$LIBVORBIS_VERSION"; then
+  fetch libvorbis "https://github.com/xiph/vorbis/releases/download/v$LIBVORBIS_VERSION/libvorbis-$LIBVORBIS_VERSION.tar.gz" \
+        "libvorbis-$LIBVORBIS_VERSION.tar.gz" "libvorbis-$LIBVORBIS_VERSION"
+  run_cmake libvorbis "$SRCDIR/libvorbis-$LIBVORBIS_VERSION" \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING=OFF
+  stamp_mark "libvorbis-$LIBVORBIS_VERSION"
+fi
+
+# LAME is the MP3 encoder of ffmpeg (libmp3lame): ffmpeg has none of its own.
+# It has an autotools build only. Its frontend and its mpglib decoder are not
+# built: ffmpeg decodes MP3 itself. Its hardening flags (stack protector,
+# _FORTIFY_SOURCE), on by default since 4.1, make the static library need
+# libssp with MinGW, which ffmpeg does not link; the other libraries are not
+# built with them either.
+if ! stamp_done "lame-$LAME_VERSION"; then
+  fetch lame "https://downloads.sourceforge.net/project/lame/lame/$LAME_VERSION/lame-$LAME_VERSION.tar.gz" \
+        "lame-$LAME_VERSION.tar.gz" "lame-$LAME_VERSION"
+  msg "building lame"
+  lame_args="--prefix=$PREFIX --libdir=$PREFIX/lib --disable-shared --enable-static \
+    --disable-frontend --disable-decoder --disable-hardening --disable-dependency-tracking"
+  lame_cc="${CC:-cc}"
+  if [ -n "$CROSS_PREFIX" ]; then
+    lame_args="$lame_args --host=${CROSS_PREFIX%-}"
+    lame_cc="${CROSS_PREFIX}clang"
+  fi
+  rm -rf "$WORKDIR/build-lame"; mkdir -p "$WORKDIR/build-lame"
+  ( cd "$WORKDIR/build-lame" && CC="$lame_cc" "$SRCDIR/lame-$LAME_VERSION/configure" $lame_args \
+    && make -j"$JOBS" && make install )
+  purge_shared_libs
+  stamp_mark "lame-$LAME_VERSION"
+fi
+
 if ! stamp_done "libvpx-$LIBVPX_VERSION"; then
   fetch libvpx "https://github.com/webmproject/libvpx/archive/refs/tags/v$LIBVPX_VERSION.tar.gz" \
         "libvpx-$LIBVPX_VERSION.tar.gz" "libvpx-$LIBVPX_VERSION"
@@ -442,7 +485,7 @@ case "$TARGET" in
 esac
 
 msg "verifying dependencies are visible to pkg-config"
-for pkg in zlib libjxl libjxl_threads libwebp opus vpx aom SvtAv1Enc dav1d x264 x265 kvazaar; do
+for pkg in zlib libjxl libjxl_threads libwebp opus ogg vorbis vorbisenc vpx aom SvtAv1Enc dav1d x264 x265 kvazaar; do
   if ! pkg-config --exists --print-errors --static "$pkg"; then
     echo "pkg-config package '$pkg' not found in $PREFIX" >&2
     exit 1
@@ -474,6 +517,7 @@ FF_ARGS="--arch=$FF_ARCH --target-os=$FF_TARGET_OS
   --enable-gpl --enable-runtime-cpudetect --pkg-config-flags=--static --enable-zlib
   --enable-libx264 --enable-libx265 --enable-libkvazaar --enable-libvpx --enable-libaom
   --enable-libsvtav1 --enable-libdav1d --enable-libjxl --enable-libwebp --enable-libopus
+  --enable-libvorbis --enable-libmp3lame
   $FF_THREADS"
 
 case "$TARGET" in

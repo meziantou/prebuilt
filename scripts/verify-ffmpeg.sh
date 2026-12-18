@@ -122,7 +122,7 @@ assert_buildconf() {
   conf="$("$FFMPEG" -hide_banner -buildconf 2>&1)"
   for opt in --enable-gpl --enable-zlib --enable-libx264 --enable-libx265 --enable-libkvazaar \
              --enable-libvpx --enable-libaom --enable-libsvtav1 --enable-libdav1d \
-             --enable-libjxl --enable-libwebp --enable-libopus; do
+             --enable-libjxl --enable-libwebp --enable-libopus --enable-libvorbis --enable-libmp3lame; do
     echo "$conf" | grep -q -- "$opt" || fail "missing configure option: $opt"
   done
   ok "buildconf contains every expected --enable-* option"
@@ -136,13 +136,13 @@ assert_buildconf() {
 
 assert_codecs() {
   encoders="$("$FFMPEG" -hide_banner -encoders 2>&1)"
-  for e in libx264 libx265 libkvazaar libvpx-vp9 libaom-av1 libsvtav1 libjxl libwebp libopus png mjpeg aac; do
+  for e in libx264 libx265 libkvazaar libvpx-vp9 libaom-av1 libsvtav1 libjxl libwebp libopus libvorbis libmp3lame png mjpeg aac; do
     echo "$encoders" | grep -q " $e " || fail "missing encoder: $e"
   done
   ok "all expected encoders present"
 
   decoders="$("$FFMPEG" -hide_banner -decoders 2>&1)"
-  for d in libdav1d png mjpeg webp h264 hevc vp9 opus aac libjxl; do
+  for d in libdav1d png mjpeg webp h264 hevc vp9 opus vorbis mp3float aac libjxl; do
     echo "$decoders" | grep -q " $d " || fail "missing decoder: $d"
   done
   ok "all expected decoders present"
@@ -440,6 +440,11 @@ smoke_test() {
   msg "audio"
   encode Opus opus.webm -f lavfi -i "sine=frequency=440:duration=1" -c:a libopus -f webm
   assert_probe opus.webm opus
+  encode Vorbis vorbis.ogg -f lavfi -i "sine=frequency=440:duration=1" -ar 44100 -ac 2 -c:a libvorbis -q:a 3
+  assert_probe vorbis.ogg vorbis
+  encode MP3 mp3.mp3 -f lavfi -i "sine=frequency=440:duration=1" -ar 44100 -ac 2 -c:a libmp3lame -b:a 128k \
+    -id3v2_version 0 -write_xing 1
+  assert_probe mp3.mp3 mp3
 
   msg "decode round-trip"
   # The site re-feeds existing .avif and .webp assets back into ffmpeg.

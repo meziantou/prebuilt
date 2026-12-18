@@ -160,6 +160,13 @@ function Get-LatestGraphicsMagickVersion {
     return Select-LatestVersion -Names $names -Pattern "^(?<version>\d+\.\d+\.\d+)$" -Description "GraphicsMagick"
 }
 
+# LAME is released on SourceForge only.
+function Get-LatestLameVersion {
+    $feed = Invoke-RestMethod -Method Get -Uri "https://sourceforge.net/projects/lame/rss?path=/lame"
+    $names = $feed | ForEach-Object { if ("$($_.title.InnerText)$($_.title)" -match "/lame/(\d+\.\d+(?:\.\d+)?)/lame-\1\.tar\.gz") { $Matches[1] } }
+    return Select-LatestVersion -Names $names -Pattern "^(?<version>\d+\.\d+(?:\.\d+)?)$" -Description "LAME"
+}
+
 function Get-LatestLibIconvVersion {
     $page = Invoke-RestMethod -Method Get -Uri "https://ftp.gnu.org/pub/gnu/libiconv/"
     $names = [regex]::Matches($page, "libiconv-(\d+\.\d+(?:\.\d+)?)\.tar\.gz") | ForEach-Object { $_.Groups[1].Value }
@@ -440,6 +447,9 @@ $availableLatestVersions = [ordered]@{
     "ISO_JPEG_COMMIT" = Get-LatestIsoJpegCommit
     "RADIANCE_COMMIT" = Get-LatestRadianceCommit
     "OPUS_VERSION" = Get-ReleaseTag -Repository "xiph/opus" -TrimV
+    "LIBOGG_VERSION" = Get-ReleaseTag -Repository "xiph/ogg" -TrimV
+    "LIBVORBIS_VERSION" = Get-ReleaseTag -Repository "xiph/vorbis" -TrimV
+    "LAME_VERSION" = Get-LatestLameVersion
     "LIBVPX_VERSION" = Get-LatestTag -Repository "webmproject/libvpx"
     "AOM_VERSION" = Get-LatestAomVersion
     "SVT_AV1_VERSION" = Get-LatestGitLabTag -ProjectPath "AOMediaCodec/SVT-AV1"
