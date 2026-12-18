@@ -1,0 +1,26 @@
+<Project Sdk="Meziantou.NET.Sdk">
+
+  <!--
+    The .NET tool: `Meziantou.Prebuilt.Tool <tool> [arguments]` downloads the tool of the release
+    matching the package version to the cache of Meziantou.Prebuilt, and runs it with the arguments.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>Meziantou.Prebuilt.Tool</ToolCommandName>
+    <Description>Runs the prebuilt tools (ffmpeg, ffprobe, oxipng, cwebp, cjxl, qpdf, 7zz, ...) published by meziantou/prebuilt: `Meziantou.Prebuilt.Tool ffmpeg -i input.mp4 output.mkv` downloads ffmpeg to a local cache on first use, checks its SHA-256, and runs it. The package version is the release version.</Description>
+    <PackageTags>prebuilt;binaries;dotnet-tool;ffmpeg;ffprobe;zopfli;oxipng;pngquant;mozjpeg;webp;avif;jpegxl;harfbuzz;woff2;openjpeg;openexr;x265;heif;qpdf;mupdf;poppler;verapdf;zint;zxing;7zip;unrar</PackageTags>
+    <PackageProjectUrl>https://github.com/meziantou/prebuilt</PackageProjectUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Meziantou.Prebuilt\Meziantou.Prebuilt.csproj" />
+  </ItemGroup>
+
+  <Target Name="EnsurePrebuiltManifestBeforeToolPack" BeforeTargets="GenerateNuspec">
+    <Error Condition="'$(PrebuiltManifestPath)' == ''" Text="Packing requires the release manifest. Generate it with scripts/New-PrebuiltManifest.ps1 and pass -p:PrebuiltManifestPath=&lt;path&gt;." />
+  </Target>
+
+</Project>
