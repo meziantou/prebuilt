@@ -3,6 +3,17 @@
   "extends": [
     "local>meziantou/renovate-config"
   ],
+  "description": "Renovate only creates, updates or rebases branches and pull requests in a weekly night window (Monday, 00:00-05:59 Toronto time); outside it, existing branches are left alone, security updates included",
+  "timezone": "America/Toronto",
+  "schedule": [
+    "* 0-5 * * 1"
+  ],
+  "updateNotScheduled": false,
+  "vulnerabilityAlerts": {
+    "schedule": [
+      "* 0-5 * * 1"
+    ]
+  },
   "customManagers": [
     {
       "customType": "regex",
