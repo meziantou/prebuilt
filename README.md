@@ -27,6 +27,12 @@ The binaries are available from:
 
   Or, without installing it: `dnx Meziantou.Prebuilt.Tool ffmpeg -i input.mp4 out.mkv`. `Meziantou.Prebuilt.Tool --list` lists the tools, and `Meziantou.Prebuilt.Tool --path <tool>` prints the path of the executable.
 
+## FFmpeg
+
+`ffmpeg` and `ffprobe` are built from the release tag of [FFmpeg](https://github.com/FFmpeg/FFmpeg) with `--enable-gpl` and `--disable-autodetect`, and linked statically with the libraries of their codecs, built from source at the versions of `.github/workflows/ci.yml`: x264, x265 (8, 10 and 12 bits), kvazaar, libvpx (VP8, VP9), libaom and SVT-AV1 (AV1), dav1d, libjxl, libwebp, Opus, libvorbis with libogg (`libvorbis`, the Vorbis encoder: the native one is experimental), LAME (`libmp3lame`, the MP3 encoder: FFmpeg has none of its own) and zlib. The macOS build also has VideoToolbox and AudioToolbox.
+
+- **License**: as it is built with x264 and x265, the binaries are available under the GNU General Public License, version 2 or later. FFmpeg and LAME are available under the GNU Lesser General Public License, version 2.1 or later; libvorbis, libogg, Opus, libvpx, libaom, SVT-AV1, dav1d, libjxl and libwebp under BSD licenses; kvazaar under the BSD 3-Clause License, and zlib under the zlib License. As for the other GPL tools, a release holds the binaries only, without the license files.
+
 ## iso-jpeg
 
 `iso-jpeg` is the `jpeg` command-line tool of [thorfdbg/libjpeg](https://github.com/thorfdbg/libjpeg), the ISO JPEG reference codec: a JPEG (ISO/IEC 10918-1) encoder and decoder that shares no code with libjpeg-turbo, with arithmetic coding, 12-bit samples, and the progressive and hierarchical processes. `jpeg` says too little for a release file, so the files are named `iso-jpeg-<runtime identifier>` (`iso-jpeg-win-x64.exe`, `iso-jpeg-linux-x64`, ...).

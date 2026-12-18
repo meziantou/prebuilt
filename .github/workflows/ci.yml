@@ -22,7 +22,7 @@ defaults:
     shell: pwsh
 
 env:
-  VERSION: 3.19.0
+  VERSION: 3.20.0
   # Read by scripts/Get-BuildPlan.ps1: true builds everything (workflow_dispatch input).
   FORCE_REBUILD: ${{ inputs.rebuild == true }}
   PNGOUT_VERSION: 1.0.0 # http://advsys.net/ken/utils.htm#pngout - manual version
@@ -79,6 +79,9 @@ env:
   DNG_SDK_SHA256: "5366d9abd0e623858573bfaf0291b5e352d704f51b322753a22f82af3ae6e0c2" # the SHA-256 of the zip of DNG_SDK_VERSION: Adobe publishes no checksum
   EXPAT_VERSION: "2.10.0" # https://github.com/libexpat/libexpat/releases - the XML parser of the XMP Toolkit of the DNG SDK
   OPUS_VERSION: "1.5.2" # https://github.com/xiph/opus/releases - releases only; v1.6.x tags ship no tarball
+  LIBOGG_VERSION: "1.3.6" # https://github.com/xiph/ogg/releases - the libogg of the libvorbis of ffmpeg
+  LIBVORBIS_VERSION: "1.3.7" # https://github.com/xiph/vorbis/releases - the Vorbis encoder of ffmpeg (libvorbis)
+  LAME_VERSION: "4.1" # https://sourceforge.net/projects/lame/files/lame/ - the MP3 encoder of ffmpeg (libmp3lame)
   LIBVPX_VERSION: "1.17.0" # https://github.com/webmproject/libvpx/tags
   AOM_VERSION: "3.15.1" # https://aomedia.googlesource.com/aom
   SVT_AV1_VERSION: "4.3.0" # https://gitlab.com/AOMediaCodec/SVT-AV1/-/tags
@@ -4272,7 +4275,7 @@ jobs:
           -e FFMPEG_VERSION -e ZLIB_VERSION -e BROTLI_VERSION -e HWY_VERSION \
           -e JXL_VERSION -e WEBP_VERSION -e OPUS_VERSION -e LIBVPX_VERSION \
           -e AOM_VERSION -e SVT_AV1_VERSION -e DAV1D_VERSION -e X265_VERSION -e X264_COMMIT \
-          -e KVAZAAR_VERSION \
+          -e KVAZAAR_VERSION -e LIBOGG_VERSION -e LIBVORBIS_VERSION -e LAME_VERSION \
           "$image" sh -euc '
             # Alpine has no "ninja" package, and its "meson" hard-depends on
             # samurai, which conflicts with real ninja -- hence pip for meson.
@@ -4329,7 +4332,7 @@ jobs:
           -e FFMPEG_VERSION -e ZLIB_VERSION -e BROTLI_VERSION -e HWY_VERSION \
           -e JXL_VERSION -e WEBP_VERSION -e OPUS_VERSION -e LIBVPX_VERSION \
           -e AOM_VERSION -e SVT_AV1_VERSION -e DAV1D_VERSION -e X265_VERSION -e X264_COMMIT \
-          -e KVAZAAR_VERSION \
+          -e KVAZAAR_VERSION -e LIBOGG_VERSION -e LIBVORBIS_VERSION -e LAME_VERSION \
           "$image" sh -euc '
             # Alpine has no "ninja" package, and its "meson" hard-depends on
             # samurai, which conflicts with real ninja -- hence pip for meson.
