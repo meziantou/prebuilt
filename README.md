@@ -18,6 +18,14 @@ The binaries are available from:
   ```
 
   See [src/Meziantou.Prebuilt/README.md](src/Meziantou.Prebuilt/README.md) for details.
+- The [Meziantou.Prebuilt.Tool](https://www.nuget.org/packages/Meziantou.Prebuilt.Tool) .NET tool, which downloads a tool to the same cache on first use and runs it with the arguments, the standard streams, and the exit code of the tool:
+
+  ```shell
+  dotnet tool install --global Meziantou.Prebuilt.Tool
+  Meziantou.Prebuilt.Tool ffmpeg -i input.mp4 out.mkv
+  ```
+
+  Or, without installing it: `dnx Meziantou.Prebuilt.Tool ffmpeg -i input.mp4 out.mkv`. `Meziantou.Prebuilt.Tool --list` lists the tools, and `Meziantou.Prebuilt.Tool --path <tool>` prints the path of the executable.
 
 ## iso-jpeg
 

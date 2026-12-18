@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Meziantou.Prebuilt.Tasks/Meziantou.Prebuilt.Tasks.csproj" />
     <Project Path="src/Meziantou.Prebuilt/Meziantou.Prebuilt.csproj" />
+    <Project Path="src/Meziantou.Prebuilt.Tool/Meziantou.Prebuilt.Tool.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Meziantou.Prebuilt.Tests/Meziantou.Prebuilt.Tests.csproj" />
