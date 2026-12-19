@@ -88,6 +88,11 @@
 /ra_ppm-*-*
 /ra_bmp-*-*
 
+# scripts/build-imagemagick.sh output
+/imagemagick-deps/
+/imagemagick-src/
+/magick-*-*
+
 # scripts/build-psd-tools.sh output
 /psd-tools-src/
 /psd-tools-bundle-*/
