@@ -9,7 +9,7 @@
     project to pack it.
   -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IncludeSharedHttpClient>true</IncludeSharedHttpClient>
   </PropertyGroup>
@@ -19,15 +19,9 @@
     <EmbeddedResource Include="$(PrebuiltManifestPath)" LogicalName="Meziantou.Prebuilt.prebuilt-tools.json" Condition="'$(PrebuiltManifestPath)' != ''" />
   </ItemGroup>
 
-  <!--
-    MSBuild provides its assemblies. Each target framework references the first MSBuild that runs on it,
-    the one of the first SDK of that .NET version: a later one would not load in the MSBuild of that SDK.
-  -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <ItemGroup>
+    <!-- MSBuild provides its assemblies -->
     <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.0.2" ExcludeAssets="runtime" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
-    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.12.2" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

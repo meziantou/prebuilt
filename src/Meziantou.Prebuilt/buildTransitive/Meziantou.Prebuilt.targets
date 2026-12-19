@@ -17,13 +17,7 @@
   -->
   <PropertyGroup>
     <PrebuiltToolsDownload Condition="'$(PrebuiltToolsDownload)' == ''">true</PrebuiltToolsDownload>
-    <!--
-      The MSBuild of the .NET 11 SDK (18.12 and later) runs on .NET 11; that of the .NET 10 SDK runs on .NET 10.
-      Visual Studio and MSBuild.exe run the task in a .NET task host, which runs the net10.0 task on either.
-    -->
-    <_PrebuiltTasksTargetFramework>net10.0</_PrebuiltTasksTargetFramework>
-    <_PrebuiltTasksTargetFramework Condition="'$(MSBuildRuntimeType)' == 'Core' AND $([MSBuild]::VersionGreaterThanOrEquals('$(MSBuildVersion)', '18.12'))">net11.0</_PrebuiltTasksTargetFramework>
-    <_PrebuiltTasksAssembly>$(MSBuildThisFileDirectory)..\tasks\$(_PrebuiltTasksTargetFramework)\Meziantou.Prebuilt.Tasks.dll</_PrebuiltTasksAssembly>
+    <_PrebuiltTasksAssembly>$(MSBuildThisFileDirectory)..\tasks\net10.0\Meziantou.Prebuilt.Tasks.dll</_PrebuiltTasksAssembly>
   </PropertyGroup>
 
   <!-- The task targets .NET: Visual Studio and MSBuild.exe run it in another process -->
