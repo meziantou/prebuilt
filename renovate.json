@@ -768,6 +768,16 @@
       ],
       "matchCurrentValue": "/\\$/",
       "enabled": false
+    },
+    {
+      "description": "The MSBuild task targets net10.0 and must load in the MSBuild of the .NET 10 SDK (18.0 to 18.9); Microsoft.Build.Utilities.Core 18.12 and later supports net11.0 only",
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.Build.Utilities.Core"
+      ],
+      "enabled": false
     }
   ]
 }

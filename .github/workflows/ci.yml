@@ -22,14 +22,14 @@ defaults:
     shell: pwsh
 
 env:
-  VERSION: 3.21.0
+  VERSION: 3.22.0
   # Read by scripts/Get-BuildPlan.ps1: true builds everything (workflow_dispatch input).
   FORCE_REBUILD: ${{ inputs.rebuild == true }}
   PNGOUT_VERSION: 1.0.0 # http://advsys.net/ken/utils.htm#pngout - manual version
   ZOPFLI_VERSION: "1.0.3" # https://github.com/google/zopfli/tags
   OXIPNG_VERSION: "10.2.1" # https://github.com/shssoichiro/oxipng/releases
   FFMPEG_VERSION: "9.1" # https://github.com/FFmpeg/FFmpeg/tags - built from tag n<version>
-  LLVM_MINGW_VERSION: "20261117" # https://github.com/mstorsjo/llvm-mingw/releases
+  LLVM_MINGW_VERSION: "20261202" # https://github.com/mstorsjo/llvm-mingw/releases
   # Alpine 3.23 ships CMake 4, which several of the dependencies below reject.
   ALPINE_IMAGE: "alpine:3.22@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce"
   ZLIB_VERSION: "1.4" # https://github.com/madler/zlib/tags
@@ -55,8 +55,8 @@ env:
   LIBTIFF_VERSION: "4.7.2" # https://download.osgeo.org/libtiff/ - the TIFF input of magick
   PSD_TOOLS_VERSION: "1.27.0" # https://pypi.org/project/psd-tools/ - the PSD reader and writer of the psd-tools bundle
   PSD_TOOLS_PYTHON_VERSION: "3.14.10" # the CPython of the psd-tools bundle: a python-build-standalone build of PYTHON_BUILD_STANDALONE_RELEASE
-  PYTHON_BUILD_STANDALONE_RELEASE: "20261124" # https://github.com/astral-sh/python-build-standalone/releases - the Python runtime of the psd-tools bundle
-  NUMPY_VERSION: "2.5.4" # https://pypi.org/project/numpy/ - a dependency of psd-tools
+  PYTHON_BUILD_STANDALONE_RELEASE: "20261201" # https://github.com/astral-sh/python-build-standalone/releases - the Python runtime of the psd-tools bundle
+  NUMPY_VERSION: "2.5.5" # https://pypi.org/project/numpy/ - a dependency of psd-tools
   PILLOW_VERSION: "13.0.0" # https://pypi.org/project/pillow/ - a dependency of psd-tools
   ATTRS_VERSION: "26.1.0" # https://pypi.org/project/attrs/ - a dependency of psd-tools
   ASTCENC_VERSION: "5.7.1" # https://github.com/ARM-software/astc-encoder/releases - astcenc, the ASTC encoder and decoder of Arm, built from the release tag
@@ -67,13 +67,13 @@ env:
   DIRECTXTEX_VERSION: "may2026" # https://github.com/microsoft/DirectXTex/releases - texconv/texdiag/texassemble, built from the release tag (win-x64 only)
   DIRECTXTEX_LIBRARY_VERSION: "211" # DIRECTX_TEX_VERSION of DirectXTex/DirectXTex.h at DIRECTXTEX_VERSION, the version the tools print - scripts/build-directxtex.sh fails when it is not
   DIRECTXMATH_VERSION: "jun2026" # https://github.com/microsoft/DirectXMath/releases - the DirectXMath of the MinGW build of DirectXTex
-  DIRECTX_HEADERS_VERSION: "1.620.2" # https://github.com/microsoft/DirectX-Headers/releases - the DirectX-Headers of the MinGW build of DirectXTex; tags have a leading v
+  DIRECTX_HEADERS_VERSION: "1.621.0" # https://github.com/microsoft/DirectX-Headers/releases - the DirectX-Headers of the MinGW build of DirectXTex; tags have a leading v
   ICCDEV_VERSION: "2.4.2.6" # https://github.com/InternationalColorConsortium/iccDEV/releases - iccFromXml/iccToXml/iccApplyNamedCmm/..., the iccMAX tools of iccDEV (formerly DemoIccMAX), built from tag v<version>
   ICCDEV_LIBRARY_VERSION: "2.4.2.6" # ICCPROFLIBVER of IccProfLib/IccProfLibVer.h at ICCDEV_VERSION, the version the tools print - scripts/build-iccdev.sh fails when it is not
   LIBXML2_VERSION: "2.15.4" # https://download.gnome.org/sources/libxml2/ - the XML parser of the iccDEV XML tools
   NLOHMANN_JSON_VERSION: "3.12.0" # https://github.com/nlohmann/json/releases - the JSON library of the iccDEV JSON tools; tags have a leading v
   OPENCV_VERSION: "4.14.0" # https://github.com/opencv/opencv/releases - the OpenCV of opencv-oracle (scripts/opencv-oracle.cpp), built from the release tag; 4.x: the module names of OpenCV 5 differ
-  OPENIMAGEIO_VERSION: "3.2.2.0" # https://github.com/AcademySoftwareFoundation/OpenImageIO/releases - oiiotool/iinfo, built from tag v<version> with LibRaw; its own build clones the libraries it requires at the versions it pins
+  OPENIMAGEIO_VERSION: "3.2.3.0" # https://github.com/AcademySoftwareFoundation/OpenImageIO/releases - oiiotool/iinfo, built from tag v<version> with LibRaw; its own build clones the libraries it requires at the versions it pins
   LIBDEFLATE_VERSION: "1.26" # https://github.com/ebiggers/libdeflate/releases - the libdeflate of the OpenEXR of OpenImageIO: the one OpenImageIO pins does not build with a current clang
   LIBDEFLATE_COMMIT: "92e6a0db9fa848d742f9eb286c92afc60f2c3dda" # the commit of tag v<LIBDEFLATE_VERSION>, which the local build of OpenImageIO checks
   DNG_SDK_VERSION: "1.7.1" # https://helpx.adobe.com/camera-raw/digital-negative.html - dng_validate, built from dng_sdk_<major>_<minor>[_<patch>].zip of download.adobe.com with its XMP Toolkit, libjpeg and libjxl, expat and zlib
@@ -95,7 +95,7 @@ env:
   QPDF_VERSION: "12.4.2" # https://github.com/qpdf/qpdf/releases - qpdf, built from the release tarball of tag v<version>
   LIBJPEG_TURBO_VERSION: "3.2.1" # https://github.com/libjpeg-turbo/libjpeg-turbo/releases - the libjpeg of qpdf (scripts/pdf-libs.sh)
   MUPDF_VERSION: "1.28.7" # https://mupdf.com/releases - mutool, built from mupdf-<version>-source.tar.gz with its third-party libraries
-  POPPLER_VERSION: "26.11.0" # https://poppler.freedesktop.org/releases.html - pdftoppm/pdftotext/pdffonts/pdfinfo/pdfsig
+  POPPLER_VERSION: "26.12.0" # https://poppler.freedesktop.org/releases.html - pdftoppm/pdftotext/pdffonts/pdfinfo/pdfsig
   FREETYPE_VERSION: "2.15.0" # https://github.com/freetype/freetype/tags - the FreeType of Poppler (scripts/pdf-libs.sh), built from tag VER-<version with dashes>
   LCMS2_VERSION: "2.20" # https://github.com/mm2/Little-CMS/releases - the LittleCMS of Poppler (scripts/pdf-libs.sh), magick and pngquant
   NSS_VERSION: "3.132" # https://ftp.mozilla.org/pub/security/nss/releases/ - the signature backend of pdfsig (scripts/pdf-libs.sh)
@@ -104,11 +104,11 @@ env:
   ARLINGTON_VERSION: "0.81" # TestGrammar_VERSION of TestGrammar/src/TestGrammarVers.h at ARLINGTON_COMMIT - scripts/build-arlington.sh fails when it is not
   VERAPDF_VERSION: "1.30.3" # https://software.verapdf.org/releases/ - the veraPDF CLI, from verapdf-greenfield-<version>-installer.zip; even minor versions are the releases
   TEMURIN_VERSION: "21.0.12.1+1" # https://adoptium.net/temurin/releases/ - the Java runtime of the veraPDF bundle (jlink); a release published for every target
-  PDFIUM_VERSION: "8179" # https://github.com/bblanchon/pdfium-binaries/releases - pdfium_test, built from the PDFium branch chromium/<version>
+  PDFIUM_VERSION: "8193" # https://github.com/bblanchon/pdfium-binaries/releases - pdfium_test, built from the PDFium branch chromium/<version>
   DEPOT_TOOLS_COMMIT: "b1c2e86792a7f2b6576c181b7327ddd53b1a42a8" # https://chromium.googlesource.com/chromium/tools/depot_tools - main branch; the gclient/gn/ninja of the PDFium build
   X264_COMMIT: "b35605ace3ddf7c1a5d67a2eb553f034aef41d55" # https://code.videolan.org/videolan/x264 - stable branch
   ZINT_VERSION: "2.16.0" # https://github.com/zint/zint/tags - zint, built from the release tag
-  ZXING_CPP_VERSION: "3.2.0" # https://github.com/zxing-cpp/zxing-cpp/releases - ZXingReader, built from zxing-cpp-<version>.tar.gz; tags have a leading v
+  ZXING_CPP_VERSION: "3.2.1" # https://github.com/zxing-cpp/zxing-cpp/releases - ZXingReader, built from zxing-cpp-<version>.tar.gz; tags have a leading v
   STB_COMMIT: "003501f6d7a8668ce8b6d875e34dd97ad0d5d5b5" # https://github.com/nothings/stb - master branch; the stb_image of ZXingReader; no release tag
   ZBAR_VERSION: "0.23.95" # https://github.com/mchehab/zbar/releases - zbarimg, built from the archive of tag <version>
   GRAPHICSMAGICK_VERSION: "1.3.49" # https://sourceforge.net/projects/graphicsmagick/files/graphicsmagick/ - the image reader of zbarimg

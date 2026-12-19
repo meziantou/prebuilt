@@ -123,13 +123,6 @@ grep -q "^set_cache (libdeflate_BUILD_VERSION $LIBDEFLATE_VERSION " "$deflate" \
   && grep -q "^set (libdeflate_GIT_COMMIT \"$LIBDEFLATE_COMMIT\")" "$deflate" \
   || { echo "build_libdeflate.cmake was not patched" >&2; exit 1; }
 
-# MinGW has strerror_s (buffer, size, error), not strerror_r.
-if [ "$TARGET" = win-x64 ]; then
-  rawinput="$SOURCE/src/raw.imageio/rawinput.cpp"
-  sed 's/strerror_r(ret, buf, maxbuf) == 0/strerror_s(buf, maxbuf, ret) == 0/' "$rawinput" > "$rawinput.tmp" && mv "$rawinput.tmp" "$rawinput"
-  grep -q 'strerror_r' "$rawinput" && { echo "strerror_r of rawinput.cpp is not patched" >&2; exit 1; }
-fi
-
 LOCAL_DEPS="Imath;OpenEXR;OpenColorIO;expat;yaml-cpp;pystring;minizip-ng;libdeflate;zstd;fmt;Robinmap"
 DISABLED=""
 for package in GIF WebP JXL Libheif OpenJPEG openjph FFmpeg Freetype OpenCV OpenVDB Ptex DCMTK TBB libuhdr Qt5 Qt6 \
