@@ -23,8 +23,8 @@
 #   reads them back;
 # - the DNG file of scripts/dng-samples.sh through LibRaw: its size, and its
 #   CFA samples, as stored, with raw:Demosaic none.
-# They assert that the PNM writer writes the rows bottom-up (the reader reads
-# them top-down): compare pixels through TIFF, or --dumpdata.
+# - PNM: a PGM file read and written back, rows top-down (before 3.2.3.0, the
+#   writer wrote them bottom-up).
 #
 # Also found out with the files of psd-tools write (not tested here): the PSD
 # reader converts every color mode to RGB (or gray), and reads the raw and RLE
@@ -176,18 +176,18 @@ tests() {
   "$O" gray32.psd -d half -o gray.exr 2> oiio.err || { cat oiio.err >&2; fail "oiiotool -o .exr failed"; }
   expect "OpenEXR: half floats" "$(pixels gray.exr | cut -d '|' -f 1-5)" "0.000000000|1.000000000|0.500000000|0.250000000|2.000000000"
 
+  msg "PNM"
+  printf 'P5\n2 3\n255\n\001\002\003\004\005\006' > rows.pgm
+  expect "the PNM reader reads the rows top-down" "$(pixels rows.pgm)" "1|2|3|4|5|6|"
+  "$O" rows.pgm -o rows-again.pgm 2> oiio.err || { cat oiio.err >&2; fail "oiiotool -o .pgm failed"; }
+  expect "the PNM writer writes them top-down" "$(tail -c 6 rows-again.pgm | od -An -tu1 | tr -s ' ' ' ' | sed 's/^ //;s/ $//')" "1 2 3 4 5 6"
+
   msg "camera raw (LibRaw)"
   write_test_dng .
   expect "iinfo of the DNG file" "$("$I" test.dng | tr -d '\r' | sed 's/ \{2,\}/ /g')" "test.dng : 32 x 32, 3 channel, uint16 raw"
   cfa="$(pixels -iconfig raw:Demosaic none test.dng | tr '|' ' ')"
   expected="$(od -An -v -tu2 cfa.raw | tr -s ' \n\r' '   ' | sed 's/^ //;s/ $//')"
   expect "raw:Demosaic none: the CFA samples, as stored" "$(echo $cfa)" "$(echo $expected)"
-
-  msg "what OpenImageIO does not do"
-  printf 'P5\n2 3\n255\n\001\002\003\004\005\006' > rows.pgm
-  "$O" rows.pgm -o rows-again.pgm 2> oiio.err || { cat oiio.err >&2; fail "oiiotool -o .pgm failed"; }
-  expect "the PNM writer writes the rows bottom-up" "$(tail -c 6 rows-again.pgm | od -An -tu1 | tr -s ' ' ' ' | sed 's/^ //;s/ $//')" "5 6 3 4 1 2"
-  expect "the PNM reader reads them top-down" "$(pixels rows.pgm)" "1|2|3|4|5|6|"
 
   cd ..
   ok "all tests passed"

@@ -132,10 +132,10 @@ The tests of each release check the lines, corners, keypoints, homographies (exa
 
 - They read PSD, DPX, Cineon, DDS, HDR, TIFF, PNG, OpenEXR, camera raw and DNG, BMP, TGA, PNM, SGI, ICO, IFF, FITS, RLA, Softimage and Zfile files, and write DPX, HDR, TIFF, PNG, OpenEXR, BMP, TGA, PNM, SGI, ICO, IFF, FITS, RLA and Zfile files: Cineon, DDS and PSD are read only.
 - `oiiotool -v --info --dumpdata <file>` prints every pixel; `oiiotool -iconfig raw:Demosaic none <file.dng>` reads the CFA samples of a raw file, as stored.
-- The PSD reader converts every color mode to RGB (or gray), and reads the raw and RLE compressions only: a file with ZIP data fails. The PNM writer writes the rows bottom-up. DPX files are written in the byte order of the machine (little-endian), and their 10-bit samples read back scaled to 16 bits.
+- The PSD reader converts every color mode to RGB (or gray), and reads the raw and RLE compressions only: a file with ZIP data fails. DPX files are written in the byte order of the machine (little-endian), and their 10-bit samples read back scaled to 16 bits.
 - OpenImageIO is available under the Apache License 2.0; LibRaw under the GNU Lesser General Public License, version 2.1, or the Common Development and Distribution License, version 1.0.
 
-The tests of each release read PSD, PSB and DDS (uncompressed and BC1) files written by the test script, write and read back DPX, HDR, TIFF, PNG and OpenEXR files, and read the CFA samples of a DNG file through LibRaw.
+The tests of each release read PSD, PSB and DDS (uncompressed and BC1) files written by the test script, write and read back DPX, HDR, TIFF, PNG, OpenEXR and PNM files, and read the CFA samples of a DNG file through LibRaw.
 
 ## DNG SDK
 
