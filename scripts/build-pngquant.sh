@@ -19,7 +19,7 @@
 # build scripts are not run: Cargo overrides the `links` key of each of them
 # (z, png and lcms2) with the static libraries this script builds first, the
 # zlib and libpng ffmpeg and the HarfBuzz tools are built with, and the
-# LittleCMS of Poppler. LittleCMS is the color management of the
+# LittleCMS of Poppler and magick. LittleCMS is the color management of the
 # default features of pngquant, which converts the pixels of a PNG file with an
 # ICC profile or a gAMA/cHRM chunk to sRGB.
 #

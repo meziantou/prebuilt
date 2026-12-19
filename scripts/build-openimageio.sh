@@ -57,7 +57,7 @@ build_libpng
 build_lcms2
 
 # libtiff with zlib (Deflate): the local build of OpenImageIO does not always
-# find the zlib of the prefix.
+# find the zlib of the prefix. The version magick is built with.
 if ! stamp_done "libtiff-$LIBTIFF_VERSION"; then
   fetch libtiff "https://download.osgeo.org/libtiff/tiff-$LIBTIFF_VERSION.tar.gz" \
         "tiff-$LIBTIFF_VERSION.tar.gz" "tiff-$LIBTIFF_VERSION"

@@ -1,10 +1,10 @@
 # The sample images and the PSD parsing of the smoke tests of
-# scripts/verify-psd-tools.sh, scripts/verify-iccdev.sh and
-# scripts/verify-openimageio.sh. Sourced by these scripts, after they define
-# fail and ok.
+# scripts/verify-imagemagick.sh and scripts/verify-psd-tools.sh. Sourced by
+# these scripts, after they define fail and ok.
 #
 # The samples are 4 x 2 pixels, written byte by byte, so that every value is
-# known: raw samples as `psd-tools write` reads them (little-endian).
+# known: raw samples as `magick -size 4x2 -depth N rgb:` (and gray:, cmyk:)
+# reads them, and as `psd-tools write` reads them (little-endian).
 #
 # Kept bash 3.2 compatible -- see scripts/build-ffmpeg.sh.
 
@@ -84,13 +84,15 @@ SAMPLE_GRAY16="0 65535 32768 4660 1 65534 43981 999"
 # The ink of 8 CMYK pixels.
 SAMPLE_CMYK8="255 0 0 0 0 255 0 0 0 0 255 0 0 0 0 255 0 0 0 0 64 128 192 32 10 20 30 40 200 150 100 50"
 SAMPLE_CMYK16="65535 0 0 0 0 65535 0 0 0 0 65535 0 0 0 0 65535 0 0 0 0 4660 43981 1 65534 1000 2000 3000 4000 51400 38550 25700 12850"
+# Black and white: 0 is black for gray samples.
+SAMPLE_BILEVEL8="0 255 255 0 255 0 0 255"
 # 32-bit floats, little-endian: 0, 1, 0.5, 0.25, 2 (above white), 0.125,
 # 0.0625 and 0.75.
 SAMPLE_GRAY32="0 0 0 0 0 0 128 63 0 0 0 63 0 0 128 62 0 0 0 64 0 0 0 62 0 0 128 61 0 0 64 63"
 
 # write_samples <directory>: rgb8.raw, rgba8.raw, rgb16.raw (little-endian),
-# gray8.raw, gray16.raw, cmyk8.raw, cmyk16.raw, gray32.raw (little-endian
-# floats), and test.icc.
+# gray8.raw, gray16.raw, cmyk8.raw, cmyk16.raw, bilevel8.raw, gray32.raw
+# (little-endian floats), and test.icc.
 write_samples() {
   # shellcheck disable=SC2086
   {
@@ -101,6 +103,7 @@ write_samples() {
     write_u16 "$1/gray16.raw" le $SAMPLE_GRAY16
     write_bytes "$1/cmyk8.raw" $SAMPLE_CMYK8
     write_u16 "$1/cmyk16.raw" le $SAMPLE_CMYK16
+    write_bytes "$1/bilevel8.raw" $SAMPLE_BILEVEL8
     write_bytes "$1/gray32.raw" $SAMPLE_GRAY32
   }
   write_test_icc "$1/test.icc"
