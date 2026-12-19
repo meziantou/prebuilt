@@ -36,10 +36,10 @@
     <NoWarn>$(NoWarn);NU5100</NoWarn> <!-- The task assembly is not in the lib folder on purpose -->
   </PropertyGroup>
 
-  <!-- For one target framework only: the task targets a single one -->
-  <Target Name="AddTasksToPackage" DependsOnTargets="ResolveProjectReferences" Condition="'$(TargetFramework)' == 'net10.0'">
+  <!-- The task of each target framework: the project reference resolves the one of the same target framework -->
+  <Target Name="AddTasksToPackage" DependsOnTargets="ResolveProjectReferences">
     <ItemGroup>
-      <TfmSpecificPackageFile Include="@(PrebuiltTasksAssembly)" PackagePath="tasks/net10.0" />
+      <TfmSpecificPackageFile Include="@(PrebuiltTasksAssembly)" PackagePath="tasks/$(TargetFramework)" />
     </ItemGroup>
   </Target>
 

@@ -29,7 +29,7 @@ if (args is ["--list"])
 
 var printPath = args is ["--path", _];
 var toolName = printPath ? args[1] : args[0];
-if (toolName.StartsWith('-'))
+if (toolName is ['-', ..])
 {
     Console.Error.WriteLine("Unknown option '" + toolName + "'.");
     WriteUsage(Console.Error);
