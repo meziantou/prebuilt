@@ -51,7 +51,7 @@ env:
   ISO_JPEG_VERSION: "1.72" # last release of README.history at ISO_JPEG_COMMIT - scripts/build-iso-jpeg.sh fails when it is not
   RADIANCE_COMMIT: "5b2a2154cc7d97a997d3d9a3929567b75d78174a" # https://github.com/LBNL-ETA/Radiance - master branch; its releases are tagged with the first 8 digits of their commit; pvalue/getinfo/pflip/protate/ra_xyze/ra_rgbe/ra_ppm/ra_bmp
   RADIANCE_VERSION: "6.1a" # src/rt/VERSION at RADIANCE_COMMIT - scripts/build-radiance.sh fails when it is not
-  IMAGEMAGICK_VERSION: "7.1.2-36" # https://github.com/ImageMagick/ImageMagick/tags - magick, the writer of PSD files, built from the tag archive; tags are <version>-<patch level>
+  IMAGEMAGICK_VERSION: "7.1.2-37" # https://github.com/ImageMagick/ImageMagick/tags - magick, the writer of PSD files, built from the tag archive; tags are <version>-<patch level>
   LIBTIFF_VERSION: "4.7.2" # https://download.osgeo.org/libtiff/ - the TIFF input of magick
   PSD_TOOLS_VERSION: "1.27.0" # https://pypi.org/project/psd-tools/ - the PSD reader and writer of the psd-tools bundle
   PSD_TOOLS_PYTHON_VERSION: "3.14.10" # the CPython of the psd-tools bundle: a python-build-standalone build of PYTHON_BUILD_STANDALONE_RELEASE
@@ -92,7 +92,7 @@ env:
   LIBDE265_VERSION: "1.1.3" # https://github.com/strukturag/libde265/releases - dec265 and the decoder of heif-dec
   LIBHEIF_VERSION: "1.23.7" # https://github.com/strukturag/libheif/releases - heif-enc/heif-dec/heif-info
   HM_VERSION: "20.0" # https://vcgit.hhi.fraunhofer.de/jvet/HM/-/tags - TAppEncoder/TAppDecoder, built from tag HM-<version>
-  QPDF_VERSION: "12.4.2" # https://github.com/qpdf/qpdf/releases - qpdf, built from the release tarball of tag v<version>
+  QPDF_VERSION: "12.4.3" # https://github.com/qpdf/qpdf/releases - qpdf, built from the release tarball of tag v<version>
   LIBJPEG_TURBO_VERSION: "3.2.1" # https://github.com/libjpeg-turbo/libjpeg-turbo/releases - the libjpeg of qpdf (scripts/pdf-libs.sh)
   MUPDF_VERSION: "1.28.7" # https://mupdf.com/releases - mutool, built from mupdf-<version>-source.tar.gz with its third-party libraries
   POPPLER_VERSION: "26.12.0" # https://poppler.freedesktop.org/releases.html - pdftoppm/pdftotext/pdffonts/pdfinfo/pdfsig
