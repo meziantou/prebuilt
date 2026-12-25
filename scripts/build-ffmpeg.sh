@@ -342,6 +342,29 @@ if ! stamp_done "lame-$LAME_VERSION"; then
   stamp_mark "lame-$LAME_VERSION"
 fi
 
+# OpenSSL is the TLS library of ffmpeg on Linux: without one, ffmpeg cannot
+# open https URLs. ffmpeg verifies certificates by default, and its OpenSSL
+# backend is the one that reads the certificates of the system. They are found
+# in the openssldir, /etc/ssl on Debian, Ubuntu, and Alpine; elsewhere,
+# SSL_CERT_FILE or SSL_CERT_DIR gives their location.
+case "$TARGET" in
+  linux-x64)   OPENSSL_TARGET="linux-x86_64" ;;
+  linux-arm64) OPENSSL_TARGET="linux-aarch64" ;;
+  *)           OPENSSL_TARGET="" ;;
+esac
+if [ -n "$OPENSSL_TARGET" ] && ! stamp_done "openssl-$OPENSSL_VERSION"; then
+  fetch openssl "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" \
+        "openssl-$OPENSSL_VERSION.tar.gz" "openssl-$OPENSSL_VERSION"
+  msg "building openssl"
+  rm -rf "$WORKDIR/build-openssl"; mkdir -p "$WORKDIR/build-openssl"
+  ( cd "$WORKDIR/build-openssl" && "$SRCDIR/openssl-$OPENSSL_VERSION/Configure" "$OPENSSL_TARGET" \
+      --prefix="$PREFIX" --libdir=lib --openssldir=/etc/ssl \
+      no-shared no-module no-tests no-apps no-docs \
+    && make -j"$JOBS" && make install_dev )
+  purge_shared_libs
+  stamp_mark "openssl-$OPENSSL_VERSION"
+fi
+
 if ! stamp_done "libvpx-$LIBVPX_VERSION"; then
   fetch libvpx "https://github.com/webmproject/libvpx/archive/refs/tags/v$LIBVPX_VERSION.tar.gz" \
         "libvpx-$LIBVPX_VERSION.tar.gz" "libvpx-$LIBVPX_VERSION"
@@ -524,6 +547,9 @@ case "$TARGET" in
   linux-*)
     # ffmpeg's configure ignores CC/CXX from the environment.
     FF_ARGS="$FF_ARGS --cc=$CC --cxx=$CXX"
+    # OpenSSL 3 is under the Apache License 2.0, which is compatible with
+    # version 3 of the GPL only.
+    FF_ARGS="$FF_ARGS --enable-openssl --enable-version3"
     ;;
   win-*)
     FF_ARGS="$FF_ARGS --enable-cross-compile --cross-prefix=$CROSS_PREFIX --pkg-config=pkg-config"

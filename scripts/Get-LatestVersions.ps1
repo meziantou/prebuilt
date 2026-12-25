@@ -470,6 +470,7 @@ $availableLatestVersions = [ordered]@{
     "LIBOGG_VERSION" = Get-ReleaseTag -Repository "xiph/ogg" -TrimV
     "LIBVORBIS_VERSION" = Get-ReleaseTag -Repository "xiph/vorbis" -TrimV
     "LAME_VERSION" = Get-LatestLameVersion
+    "OPENSSL_VERSION" = Get-LatestTag -Repository "openssl/openssl" -Pattern "^openssl-(?<version>3\.5\.\d+)$"
     "LIBVPX_VERSION" = Get-LatestTag -Repository "webmproject/libvpx"
     "AOM_VERSION" = Get-LatestAomVersion
     "SVT_AV1_VERSION" = Get-LatestGitLabTag -ProjectPath "AOMediaCodec/SVT-AV1"
