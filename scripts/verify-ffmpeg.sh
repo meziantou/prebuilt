@@ -134,6 +134,42 @@ assert_buildconf() {
   ok "threading is enabled"
 }
 
+# The Linux builds open https URLs with OpenSSL, and check the certificates
+# against the ones of the system.
+assert_https() {
+  case "$TARGET" in
+    linux-*) ;;
+    *) return 0 ;;
+  esac
+
+  conf="$("$FFMPEG" -hide_banner -buildconf 2>&1)"
+  for opt in --enable-openssl --enable-version3; do
+    contains "$conf" "$opt" || fail "missing configure option: $opt"
+  done
+  protocols=" $("$FFMPEG" -hide_banner -protocols 2>&1 | tr -s ' \n' ' ') "
+  contains "$protocols" " https " || fail "missing protocol: https"
+
+  # The URL has a commit, so the content never changes.
+  url="https://raw.githubusercontent.com/meziantou/prebuilt/af3f529/README.md"
+  rm -f https.expected https.actual https.log
+  curl -fsSL --retry 5 "$url" -o https.expected || fail "cannot download $url with curl"
+  attempt=1
+  until "$FFMPEG" -hide_banner -v error -y -f data -i "$url" -map 0 -c copy -f data https.actual 2> https.log; do
+    [ "$attempt" -lt 5 ] || { cat https.log >&2; fail "ffmpeg cannot read $url"; }
+    attempt=$((attempt + 1)); sleep $((2 * attempt))
+  done
+  cmp -s https.expected https.actual || fail "ffmpeg does not read the content of $url"
+  ok "ffmpeg reads an https URL"
+
+  if SSL_CERT_FILE=/nonexistent SSL_CERT_DIR=/nonexistent \
+     "$FFMPEG" -hide_banner -v error -y -f data -i "$url" -map 0 -c copy -f data https.actual 2> https.log; then
+    fail "ffmpeg reads an https URL whose certificate it cannot verify"
+  fi
+  grep -qi 'certificate verify failed' https.log || { cat https.log >&2; fail "https failed for another reason than the certificate"; }
+  ok "ffmpeg rejects a certificate it cannot verify"
+  rm -f https.expected https.actual https.log
+}
+
 assert_codecs() {
   encoders="$("$FFMPEG" -hide_banner -encoders 2>&1)"
   for e in libx264 libx265 libkvazaar libvpx-vp9 libaom-av1 libsvtav1 libjxl libwebp libopus libvorbis libmp3lame png mjpeg aac; do
@@ -479,6 +515,7 @@ case "$MODE" in
     assert_tool_versions
     msg "configuration"
     assert_buildconf
+    assert_https
     assert_codecs
     assert_hevc
     smoke_test
