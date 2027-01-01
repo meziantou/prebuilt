@@ -10,7 +10,6 @@ workflows:
         - 'actions/github-script@v9.0.0'
         - 'actions/setup-dotnet@v6.1.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
         - 'nuget/login@v1.2.0'
     '.github/workflows/close-issues.yml':
         - 'actions/stale@v11.0.0'
@@ -50,11 +49,6 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'ilammy/msvc-dev-cmd@v1.13.0':
-        ref: 'v1.13.0'
-        commit: 'sha1-0b201ec74fa43914dc39ae48a89fd1d8cb592756'
-        owner_id: 1256587
-        repo_id: 212181767
     'nuget/login@v1.2.0':
         ref: 'v1.2.0'
         commit: 'sha1-8d196754b4036150537f80ac539e15c2f1028841'

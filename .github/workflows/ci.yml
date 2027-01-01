@@ -506,11 +506,24 @@ jobs:
       with:
         repository: google/zopfli
         ref: zopfli-${{ env.ZOPFLI_VERSION }}
-    - name: Enable Developer Command Prompt
-      uses: ilammy/msvc-dev-cmd@v1.13.0
-      with:
-        arch: x64
     - run: |
+        # Put cl and link (x64) in the environment of this step.
+        $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+        if (-not (Test-Path -LiteralPath $vswhere)) {
+          throw "vswhere.exe not found at $vswhere"
+        }
+
+        $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not $vsPath) {
+          throw "No Visual Studio installation with the MSVC x64 tools found"
+        }
+
+        Write-Host "Using $vsPath"
+        & (Join-Path $vsPath "Common7\Tools\Launch-VsDevShell.ps1") -VsInstallationPath $vsPath -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+        if ($env:VSCMD_ARG_TGT_ARCH -ne "x64" -or -not (Get-Command cl -ErrorAction Ignore)) {
+          throw "The MSVC x64 environment of $vsPath could not be initialized"
+        }
+
         foreach($item in (Get-ChildItem src\zopfli -Filter *.c -Recurse)) {
           Write-Host "Compiling $item"
           & cl -nologo -O2 /GL /GS- /I$env:CRT_INC_PATH /I. -c /MD /DNDEBUG "$item"
