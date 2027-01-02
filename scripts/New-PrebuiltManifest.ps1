@@ -127,6 +127,7 @@ $versionKeys = [ordered]@{
     "zbarimg"          = "ZBar"
     "7zz"              = "SevenZip"
     "unrar"            = "Unrar"
+    "zpaq"             = "Zpaq"
     "pngquant"         = "Pngquant"
     "mozjpeg-cjpeg"    = "Mozjpeg"
     "mozjpeg-jpegtran" = "Mozjpeg"

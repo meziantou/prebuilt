@@ -341,6 +341,9 @@ public static class PrebuiltTools
     /// <summary>unrar, the freeware RAR extractor of RARLAB (RAR 1.5 to RAR 5 archives, with their encryption, volumes and recovery records), built from the official unrarsrc sources. It has no version option: run without arguments, it prints its banner (<c>UNRAR 7.23 freeware</c>, <c>UNRAR 7.23 x64 freeware</c> on Windows) and its usage. Pass <c>-p-</c>, or <c>-p&lt;password&gt;</c>, to never be asked for a password on the console. rar, the archiver, is proprietary and not available. unrar is available under the freeware unRAR license, which allows its distribution.</summary>
     public static PrebuiltTool Unrar { get; } = new("unrar");
 
+    /// <summary>zpaq, the journaling archiver of Matt Mahoney and the reference implementation of the ZPAQ format: it adds files to a <c>.zpaq</c> archive (<c>a</c>, with the methods <c>-m0</c> to <c>-m5</c>, deduplication, and AES-256 encryption with <c>-key</c>), extracts any version of it (<c>x</c>, <c>-until</c>), and lists it (<c>l</c>). It has no version option: run without arguments, it prints its banner (<c>zpaq v7.15 journaling archiver</c>) and its usage, and exits with 1. It exits with 1 when it cannot extract some of the files, and with 2 after an error. zpaq is in the public domain, except its copy of divsufsort, which is available under the MIT License.</summary>
+    public static PrebuiltTool Zpaq { get; } = new("zpaq");
+
     /// <summary>Gets all the tools.</summary>
     public static IReadOnlyList<PrebuiltTool> All { get; } =
     [
@@ -453,6 +456,7 @@ public static class PrebuiltTools
         ZBarImg,
         SevenZip,
         Unrar,
+        Zpaq,
     ];
 
     private static string? GetRuntimeIdentifier(Architecture processorArchitecture)
