@@ -91,7 +91,7 @@ What each one reads and writes:
 | Other | PSB (`PSB:<file>`), alpha, ICC profile | PSB, ICC profile; without a real composite, it merges the layers | PSB, ICC profile, palette, transparency index; no real composite ("Maximize Compatibility" off) |
 
 - magick writes a depth above 16 with 16 bits: 32-bit files are written with `psd-tools write`.
-- `magick -compress Zip` writes ZIP layers and a ZIP composite of separate zlib streams that other readers reject: use RLE or raw composites.
+- `magick -compress Zip` writes ZIP layers and an RLE composite.
 - A layer read from a raw file or made with `xc:` is little-endian for ImageMagick, which then writes its blend mode backwards (`mron`): write PSD files with `-endian MSB` after the input images.
 - magick reads the colors of a composite with alpha "unblended" from white: read with `-define psd:alpha-unblend=off` to get them as stored. It applies the opacity of a layer to its alpha.
 - magick pads the rows of bitmap samples with 1 bits, psd-tools with 0 bits.
