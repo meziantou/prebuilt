@@ -240,3 +240,9 @@
 [Oo]bj/
 /artifacts/
 TestResults/
+
+# scripts/build-jxrlib.sh output
+/jxrlib-src/
+/build-jxrlib/
+/JxrEncApp-*-*
+/JxrDecApp-*-*
