@@ -235,6 +235,10 @@
 /zbar-cross.txt
 /zbarimg-*-*
 
+# scripts/build-zpaq.sh output
+/zpaq-src/
+/zpaq-*-*
+
 # .NET
 [Bb]in/
 [Oo]bj/

@@ -22,7 +22,7 @@ defaults:
     shell: pwsh
 
 env:
-  VERSION: 3.24.0
+  VERSION: 3.25.0
   # Read by scripts/Get-BuildPlan.ps1: true builds everything (workflow_dispatch input).
   FORCE_REBUILD: ${{ inputs.rebuild == true }}
   PNGOUT_VERSION: 1.0.0 # http://advsys.net/ken/utils.htm#pngout - manual version
@@ -124,6 +124,8 @@ env:
   UNRAR_VERSION: "7.23" # https://www.rarlab.com/rar_add.htm - the version unrar prints (RARVER_MAJOR.RARVER_MINOR of version.hpp), a stable release, not a beta - scripts/build-unrar.sh fails when the tarball is not
   UNRAR_SOURCE_VERSION: "7.2.7" # the unrarsrc-<version>.tar.gz of UNRAR_VERSION: RARLAB numbers its tarballs with a counter of its own
   UNRAR_SHA256: "01d903a7dcf413cb2925696d7796e48e38d471f79bfe7ef3ad2aebf6c12dbefd" # the SHA-256 of unrarsrc-<UNRAR_SOURCE_VERSION>.tar.gz: RARLAB publishes no checksum
+  ZPAQ_COMMIT: "9ab539f644e364f0d92e2918b90ce2534c75653f" # https://github.com/zpaq/zpaq - zpaq, built from the commit of tag 7.15, the last one
+  ZPAQ_VERSION: "7.15" # ZPAQ_VERSION of zpaq.cpp at ZPAQ_COMMIT - scripts/build-zpaq.sh fails when it is not
   PNGQUANT_VERSION: "3.0.3" # https://crates.io/crates/pngquant - pngquant, built from the crate of the release, with the libimagequant 4 (imagequant crate) of its Cargo.lock and the zlib, libpng and LittleCMS above
   MOZJPEG_VERSION: "4.1.5" # https://github.com/mozilla/mozjpeg/releases - mozjpeg-cjpeg/mozjpeg-jpegtran, built from tag v<version> with the zlib and libpng above
 
@@ -225,6 +227,8 @@ jobs:
       sevenzip-windows-test,
       unrar,
       unrar-windows-test,
+      zpaq,
+      zpaq-windows-test,
       pngquant,
       pngquant-windows-test,
       mozjpeg,
@@ -455,6 +459,7 @@ jobs:
         $versions.SevenZip = "${{ env.SEVENZIP_VERSION }}"
         # The version unrar prints, not the one of the unrarsrc tarball.
         $versions.Unrar = "${{ env.UNRAR_VERSION }}"
+        $versions.Zpaq = "${{ env.ZPAQ_VERSION }}"
         $versions.Pngquant = "${{ env.PNGQUANT_VERSION }}"
         $versions.Mozjpeg = "${{ env.MOZJPEG_VERSION }}"
         ConvertTo-Json $versions | Out-File versions.json
@@ -4284,6 +4289,98 @@ jobs:
     - name: Smoke test
       shell: bash
       run: bash scripts/verify-unrar.sh win-x64 run
+
+  # zpaq, the journaling archiver and the reference implementation of the ZPAQ
+  # format. Its releases have Windows binaries only: every target is built from
+  # a commit (scripts/build-zpaq.sh), statically linked. The x64 binaries
+  # translate the ZPAQL programs of the archives to machine code; the arm64 ones
+  # interpret them.
+  # No Windows arm64 build, as for the image tools.
+  zpaq:
+    needs: [build-plan]
+    if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zpaq'] }}
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.build-plan.outputs.matrix)['zpaq'] }}
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Build (Alpine, fully static against musl)
+      if: startsWith(matrix.rid, 'linux-')
+      shell: bash
+      run: |
+        # `docker run` rather than a job-level `container:`, as for ffmpeg-linux.
+        image="$(bash scripts/docker-pull.sh "$ALPINE_IMAGE")"
+        docker run --rm \
+          -v "$PWD:/work" -w /work \
+          -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+          -e ZPAQ_COMMIT -e ZPAQ_VERSION \
+          "$image" sh -euc '
+            apk add --no-cache build-base clang libstdc++-dev curl bash tar
+            # Everything written to /work is root-owned; hand it back to the
+            # runner user so the next steps and the post-job cleanup work.
+            trap "chown -R $HOST_UID:$HOST_GID /work || true" EXIT
+            bash scripts/build-zpaq.sh ${{ matrix.rid }}
+          '
+    - name: Install build tools
+      if: matrix.rid == 'win-x64'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          build-essential curl xz-utils file
+    - name: Install llvm-mingw
+      if: matrix.rid == 'win-x64'
+      shell: bash
+      run: |
+        uri="https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW_VERSION/llvm-mingw-$LLVM_MINGW_VERSION-ucrt-ubuntu-22.04-x86_64.tar.xz"
+        for attempt in 1 2 3 4 5; do
+          if curl -fsSL "$uri" -o llvm-mingw.tar.xz && tar -tJf llvm-mingw.tar.xz > /dev/null 2>&1; then
+            break
+          fi
+          if [ "$attempt" -eq 5 ]; then echo "failed to download llvm-mingw" >&2; exit 1; fi
+          sleep $((2 * attempt))
+        done
+        mkdir -p "$HOME/llvm-mingw"
+        tar -xJf llvm-mingw.tar.xz -C "$HOME/llvm-mingw" --strip-components=1
+        echo "LLVM_MINGW_ROOT=$HOME/llvm-mingw" >> "$GITHUB_ENV"
+        echo "$HOME/llvm-mingw/bin" >> "$GITHUB_PATH"
+    - name: Cross-compile for Windows x64
+      if: matrix.rid == 'win-x64'
+      shell: bash
+      run: bash scripts/build-zpaq.sh win-x64
+    - name: Build (macOS)
+      if: matrix.rid == 'osx-arm64'
+      shell: bash
+      # macOS has no static libSystem, so this cannot be fully static; the bar
+      # is "no non-system dylibs", which verify-zpaq.sh asserts with otool -L.
+      run: bash scripts/build-zpaq.sh osx-arm64
+    - name: Verify and smoke test
+      shell: bash
+      # On the runner itself: for Linux this also checks that the musl binary
+      # runs outside of Alpine. The Windows binary is cross-compiled, so it
+      # cannot be executed here; zpaq-windows-test runs its smoke tests.
+      run: bash scripts/verify-zpaq.sh ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && 'link' || 'all' }}
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: binaries-zpaq-${{ matrix.rid }}
+        if-no-files-found: error
+        retention-days: 1
+        path: zpaq-${{ matrix.rid }}*
+
+  zpaq-windows-test:
+    runs-on: windows-latest
+    needs: [build-plan, zpaq, reuse-artifacts]
+    if: ${{ !cancelled() && !failure() && fromJSON(needs.build-plan.outputs.build)['zpaq-windows-test'] }}
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/download-artifact@v8.0.2
+      with:
+        name: binaries-zpaq-win-x64
+        path: .
+    - name: Smoke test
+      shell: bash
+      run: bash scripts/verify-zpaq.sh win-x64 run
 
   # pngquant, the lossy PNG compressor: palette quantization with libimagequant
   # 4, written in Rust. Its releases have no binaries, so every target is built
