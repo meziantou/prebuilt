@@ -25,6 +25,10 @@
 
 set -eo pipefail
 
+# The sources are not UTF-8 (a copyright sign in Latin-1), and the sed of macOS
+# rejects such bytes in a UTF-8 locale.
+export LC_ALL=C
+
 TARGET="$1"
 case "$TARGET" in
   linux-x64|linux-arm64|win-x64|osx-arm64) ;;
