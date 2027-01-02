@@ -29,8 +29,8 @@
 #   magick does not read: ZIP composites (it merges the layers instead).
 #
 # What they found out, and assert:
-# - magick writes a composite of separate zlib streams with -compress Zip,
-#   which psd-tools rejects: "Decompressed length mismatch".
+# - magick -compress Zip writes ZIP layers and an RLE composite, and psd-tools
+#   reads both.
 # - magick reads the composite of a file without a real composite
 #   (hasComposite false) from its layers: the stored composite is not used.
 #
@@ -435,12 +435,8 @@ psd_tools_tests() {
   same_file "im-layered: the bottom layer" im-layered.mdump/layer-0.raw expected.raw
   write_bytes expected.raw 0 0 255 128 128 128
   same_file "im-layered: the top layer" im-layered.mdump/layer-1.raw expected.raw
-  "$M" $S -depth 8 rgb:rgb8.raw -endian MSB -compress Zip im-zip.psd
-  status=0
-  "$PT" dump im-zip.psd im-zip.mdump > zip-error.txt 2>&1 || status=$?
-  [ "$status" -ne 0 ] || fail "psd-tools reads the ZIP composite of magick"
-  contains "$(cat zip-error.txt)" "Decompressed length mismatch" || fail "psd-tools dump of a ZIP composite of magick: $(cat zip-error.txt)"
-  ok "psd-tools rejects the ZIP composite of magick -compress Zip (Decompressed length mismatch)"
+  magick_to_dump im-zip im-zip.psd rgb8.raw $S -depth 8 rgb:rgb8.raw -endian MSB -compress Zip
+  same_file "im-zip: psd-tools reads the ZIP layer" im-zip.mdump/layer-0.raw rgb8.raw
 
   msg "magick reads what psd-tools writes"
   for c in RAW RLE; do

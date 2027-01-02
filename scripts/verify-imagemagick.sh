@@ -19,7 +19,7 @@
 #   of 256 colors at most, -type Palette) and bitmap (a bilevel image of depth
 #   1), with 8 or 16 bits: a depth above 16 (-depth 32) is written with 16
 #   bits. It writes RLE (-compress RLE) or raw (the default, or -compress
-#   None) samples; -compress Zip is written as RLE.
+#   None) samples; -compress Zip writes ZIP layers and an RLE composite.
 # - It writes the image as the composite and as a layer: a list of images is
 #   the composite and its layers (with -page offsets, and -set label names).
 #   -define psd:write-layers=false writes the composite only, without layers.
@@ -236,23 +236,19 @@ psd_tests() {
   check_psd "RGB, 8 bits, raw (by default)" rgb8-raw.psd "1 3 2 4 8 3 0 0 104 1 0" 8 rgb rgb8.raw
   "$M" $S -depth 8 rgb:rgb8.raw -endian MSB -compress None -define psd:write-layers=false rgb8-flat.psd
   check_psd "RGB, 8 bits, raw, flat (psd:write-layers=false)" rgb8-flat.psd "1 3 2 4 8 3 0 0 0 - 0" 8 rgb rgb8.raw
-  # -compress Zip writes ZIP layers, and a composite flagged ZIP (2) whose
-  # planes are separate zlib streams: other readers reject it, and magick does
-  # not read ZIP composites (it merges the layers instead).
+  # -compress Zip writes ZIP layers and an RLE composite. Up to 7.1.2-36,
+  # the composite was ZIP too, as separate zlib streams that other readers
+  # reject.
   "$M" $S -depth 8 rgb:rgb8.raw -endian MSB -compress Zip rgb8-zip.psd
-  expect "-compress Zip: a ZIP composite" "$(psd_info rgb8-zip.psd)" "1 3 2 4 8 3 0 0 128 1 2"
+  check_psd "-compress Zip: an RLE composite" rgb8-zip.psd "1 3 2 4 8 3 0 0 128 1 1" 8 rgb rgb8.raw
   raw_of "rgb8-zip.psd[1]" 8 rgb > layer.raw
   same_file "-compress Zip: magick reads the ZIP layer" layer.raw rgb8.raw
-  status=0
-  "$M" rgb8-zip.psd[0] -format '%w' info: > zip-warning.txt 2>&1 || status=$?
-  contains "$(cat zip-warning.txt)" "CompressionNotSupported '2'" || fail "magick reads a ZIP composite: $(cat zip-warning.txt)"
-  ok "magick does not read a ZIP composite (CompressionNotSupported '2'): it merges the layers"
   "$M" $S -depth 16 -endian LSB rgb:rgb16.raw -endian MSB -compress RLE rgb16-rle.psd
-  check_psd "RGB, 16 bits, RLE" rgb16-rle.psd "1 3 2 4 16 3 0 0 157 1 1" 16 rgb rgb16.raw
+  check_psd "RGB, 16 bits, RLE" rgb16-rle.psd "1 3 2 4 16 3 0 0 158 1 1" 16 rgb rgb16.raw
   "$M" $S -depth 16 -endian LSB rgb:rgb16.raw -endian MSB -compress None -define psd:write-layers=false rgb16-raw.psd
   check_psd "RGB, 16 bits, raw, flat" rgb16-raw.psd "1 3 2 4 16 3 0 0 0 - 0" 16 rgb rgb16.raw
   "$M" $S -depth 16 -endian LSB rgb:rgb16.raw -depth 32 -endian MSB -compress RLE rgb32.psd
-  expect "-depth 32 is written with 16 bits" "$(psd_info rgb32.psd)" "1 3 2 4 16 3 0 0 157 1 1"
+  expect "-depth 32 is written with 16 bits" "$(psd_info rgb32.psd)" "1 3 2 4 16 3 0 0 158 1 1"
   "$M" $S -depth 8 rgba:rgba8.raw -endian MSB -compress RLE rgba8.psd
   check_psd "RGB with alpha: 4 channels, a negative layer count" rgba8.psd "1 4 2 4 8 3 0 0 160 -1 1" 8 rgba rgba8.raw
   raw_of "rgba8.psd[1]" 8 rgba > layer.raw
@@ -359,10 +355,10 @@ psd_tests() {
   ok "all tests passed"
 }
 
-PIN_RGB8_RLE="444c4d46e124e149d93098a2358760b8aec07be53cd0ed1fcc7783d1681a950a"
-PIN_CMYK16="4b3b5ece138d437af053da0d96fdbe67cdbe3520414093085908efdb22a50871"
-PIN_INDEXED="07a791474ad046cc520ee538481914fbe31bf89e8c5ad82db684c56a0b826de1"
-PIN_LAYERED="75f43440968ec30a92c388603c7b67f75871fcda17d4a9979cc084056ea47763"
+PIN_RGB8_RLE="b2649ec85612d2ba96f585687ce09ecc0be2f05974c70fce5b0f3bac3d588113"
+PIN_CMYK16="bfdbfa9c96d3847ea9dd0dec34dbb0621d4172dac977a2c9fff2935eb2045ed2"
+PIN_INDEXED="f3a73d6f0c621fc0cfdf990b041156c530577840a7bbcad949d00fd765c11c10"
+PIN_LAYERED="a5a1777b646f1cd0ed687a184b199d3f992c52e06ec97f37d1c65db0ba8fe852"
 
 # ---------------------------------------------------------------------------
 
