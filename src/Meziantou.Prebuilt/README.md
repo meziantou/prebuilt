@@ -24,7 +24,7 @@ var cache = new PrebuiltToolCache(cacheDirectory: "/tmp/tools", httpClient: myHt
 string cwebp = await cache.GetOrDownloadAsync(PrebuiltTools.Cwebp, runtimeIdentifier: "linux-arm64");
 ```
 
-Tools: `Zopfli`, `Oxipng`, `Pngout`, `Pngquant`, `MozjpegCjpeg`, `MozjpegJpegtran`, `Ffmpeg`, `Ffprobe`, `X265`, `Kvazaar`, `Cwebp`, `Dwebp`, `Webpmux`, `WebpAnimDump`, `Avifenc`, `Avifdec`, `Cjxl`, `Djxl`, `Jxlinfo`, `JxlFromTree`, `Ssimulacra2`, `Butteraugli`, `JxlOxide`, `HbShape`, `HbInfo`, `HbSubset`, `HbVector`, `HbRaster`, `Woff2Compress`, `Woff2Decompress`, `Woff2Info`, `OpjCompress`, `OpjDecompress`, `OpjDump`, `OjphCompress`, `OjphExpand`, `ExrHeader`, `ExrInfo`, `ExrMakeTiled`, `ExrMetrics`, `ExrStdAttr`, `ExrCheck`, `ExrMultiPart`, `ExrMultiView`, `ExrEnvMap`, `ExrMakePreview`, `ExrManifest`, `Exr2Aces`, `ExrFromRaw`, `ExrToRaw`, `IsoJpeg`, `Pvalue`, `RadianceGetInfo`, `Pflip`, `Protate`, `RaXyze`, `RaRgbe`, `RaPpm`, `RaBmp`, `Magick`, `PsdTools`, `Astcenc`, `Basisu`, `Ktx`, `Toktx`, `Ktx2Check`, `DcrawEmu`, `RawIdentify`, `UnprocessedRaw`, `HmScmEncoder`, `HmScmDecoder`, `Texconv`, `Texdiag`, `Texassemble`, `IccFromXml`, `IccToXml`, `IccFromJson`, `IccToJson`, `IccDumpProfile`, `IccRoundTrip`, `IccApplyNamedCmm`, `IccApplyToLink`, `OpenCvOracle`, `OiioTool`, `Iinfo`, `DngValidate`, `Dec265`, `HeifEnc`, `HeifDec`, `HeifInfo`, `HmEncoder`, `HmDecoder`, `Qpdf`, `Mutool`, `Pdftoppm`, `Pdftotext`, `Pdffonts`, `Pdfinfo`, `Pdfsig`, `ArlingtonTestGrammar`, `VeraPdf`, `PdfiumTest`, `Zint`, `ZXingReader`, `ZBarImg`, `SevenZip`, `Unrar`. Not every tool is available for every runtime identifier; use `tool.IsSupported()` or `tool.Assets` to check.
+Tools: `Zopfli`, `Oxipng`, `Pngout`, `Pngquant`, `MozjpegCjpeg`, `MozjpegJpegtran`, `Ffmpeg`, `Ffprobe`, `X265`, `Kvazaar`, `Cwebp`, `Dwebp`, `Webpmux`, `WebpAnimDump`, `Avifenc`, `Avifdec`, `Cjxl`, `Djxl`, `Jxlinfo`, `JxlFromTree`, `Ssimulacra2`, `Butteraugli`, `JxlOxide`, `HbShape`, `HbInfo`, `HbSubset`, `HbVector`, `HbRaster`, `Woff2Compress`, `Woff2Decompress`, `Woff2Info`, `OpjCompress`, `OpjDecompress`, `OpjDump`, `OjphCompress`, `OjphExpand`, `ExrHeader`, `ExrInfo`, `ExrMakeTiled`, `ExrMetrics`, `ExrStdAttr`, `ExrCheck`, `ExrMultiPart`, `ExrMultiView`, `ExrEnvMap`, `ExrMakePreview`, `ExrManifest`, `Exr2Aces`, `ExrFromRaw`, `ExrToRaw`, `IsoJpeg`, `JxrEncApp`, `JxrDecApp`, `Pvalue`, `RadianceGetInfo`, `Pflip`, `Protate`, `RaXyze`, `RaRgbe`, `RaPpm`, `RaBmp`, `Magick`, `PsdTools`, `Astcenc`, `Basisu`, `Ktx`, `Toktx`, `Ktx2Check`, `DcrawEmu`, `RawIdentify`, `UnprocessedRaw`, `HmScmEncoder`, `HmScmDecoder`, `Texconv`, `Texdiag`, `Texassemble`, `IccFromXml`, `IccToXml`, `IccFromJson`, `IccToJson`, `IccDumpProfile`, `IccRoundTrip`, `IccApplyNamedCmm`, `IccApplyToLink`, `OpenCvOracle`, `OiioTool`, `Iinfo`, `DngValidate`, `Dec265`, `HeifEnc`, `HeifDec`, `HeifInfo`, `HmEncoder`, `HmDecoder`, `Qpdf`, `Mutool`, `Pdftoppm`, `Pdftotext`, `Pdffonts`, `Pdfinfo`, `Pdfsig`, `ArlingtonTestGrammar`, `VeraPdf`, `PdfiumTest`, `Zint`, `ZXingReader`, `ZBarImg`, `SevenZip`, `Unrar`, `Zpaq`. Not every tool is available for every runtime identifier; use `tool.IsSupported()` or `tool.Assets` to check.
 
 On `win-arm64`, a tool that is not built for Arm64 (e.g. `pngout`) falls back to its `win-x64` build, which Windows on Arm runs through emulation. Pass `allowEmulation: false` to `GetAsset`, `IsSupported` or `GetOrDownloadAsync` to only get native builds:
 
@@ -251,11 +251,12 @@ using (var process = Process.Start(new ProcessStartInfo(reader, ["-1", "qr.png"]
 
 ## Archive tools
 
-`SevenZip` (`7zz`) writes and reads 7z, xz, bzip2, gzip, zip and tar files, and `Unrar` (`unrar`) extracts RAR 4 and RAR 5 archives:
+`SevenZip` (`7zz`) writes and reads 7z, xz, bzip2, gzip, zip and tar files, `Unrar` (`unrar`) extracts RAR 4 and RAR 5 archives, and `Zpaq` (`zpaq`) writes and reads ZPAQ archives:
 
 ```csharp
 string sevenZip = await PrebuiltTools.SevenZip.GetOrDownloadAsync();
 string unrar = await PrebuiltTools.Unrar.GetOrDownloadAsync();
+string zpaq = await PrebuiltTools.Zpaq.GetOrDownloadAsync();
 
 // 7zz a -t7z -m0=LZMA2 -mx=9 archive.7z <files>; -p<password> never asks for a password
 using (var process = Process.Start(sevenZip, ["a", "-t7z", "-m0=LZMA2", "-mx=9", "-bd", "archive.7z", "file.txt"]))
@@ -268,12 +269,19 @@ using (var process = Process.Start(unrar, ["x", "-o+", "-p-", "archive.rar", "ou
 {
     await process.WaitForExitAsync();
 }
+
+// zpaq a archive.zpaq <files> -m5: -m0 (stored) to -m5 (best); zpaq x archive.zpaq -to output extracts
+using (var process = Process.Start(zpaq, ["a", "archive.zpaq", "file.txt", "-m5"]))
+{
+    await process.WaitForExitAsync();
+}
 ```
 
-- Neither tool has a version option: run without arguments, `7zz` prints `7-Zip (z) 26.06 (x64) : Copyright ...` (`7-Zip (a) 26.06 (x64)` on Windows) and `unrar` prints `UNRAR 7.23 freeware` (`UNRAR 7.23 x64 freeware` on Windows), before their usage. Both exit with 0.
+- None of these tools has a version option: run without arguments, `7zz` prints `7-Zip (z) 26.06 (x64) : Copyright ...` (`7-Zip (a) 26.06 (x64)` on Windows) and `unrar` prints `UNRAR 7.23 freeware` (`UNRAR 7.23 x64 freeware` on Windows), before their usage, and exit with 0. `zpaq` prints `zpaq v7.15 journaling archiver, compiled ...` and its usage, and exits with 1.
 - On `win-x64`, `SevenZip` is `7za.exe`, the standalone console 7-Zip of the 7-Zip Extra package: it packs and unpacks 7z, xz, bzip2, gzip, zip and tar, and unpacks lzma, cab and zstd only. It has no RAR codec; use `Unrar`.
-- Without `-p`, both tools ask for the password of an encrypted archive on the console: pass `-p<password>` (or `-p-` to `unrar`) so that they fail instead.
-- 7-Zip is available under the GNU Lesser General Public License, version 2.1 or later, with the unRAR license restriction for its RAR code and the BSD 3-Clause and 2-Clause licenses for some code; unrar under the freeware unRAR license. `rar`, the RAR archiver, is proprietary and not available.
+- `zpaq` exits with 1 when it cannot extract some of the files of an archive, and with 2 after an error, such as a wrong password (`-key <password>`). It never asks for a password.
+- Without `-p`, `7zz` and `unrar` ask for the password of an encrypted archive on the console: pass `-p<password>` (or `-p-` to `unrar`) so that they fail instead.
+- 7-Zip is available under the GNU Lesser General Public License, version 2.1 or later, with the unRAR license restriction for its RAR code and the BSD 3-Clause and 2-Clause licenses for some code; unrar under the freeware unRAR license; zpaq is in the public domain, except its copy of divsufsort (Copyright (c) 2003-2008 Yuta Mori), available under the MIT License. `rar`, the RAR archiver, is proprietary and not available.
 
 ## PNG and JPEG compression
 

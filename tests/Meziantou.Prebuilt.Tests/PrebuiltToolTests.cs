@@ -122,6 +122,8 @@ public sealed class PrebuiltToolTests
         Assert.Equal("exr-from-raw", PrebuiltTools.ExrFromRaw.Name);
         Assert.Equal("exr-to-raw", PrebuiltTools.ExrToRaw.Name);
         Assert.Equal("iso-jpeg", PrebuiltTools.IsoJpeg.Name);
+        Assert.Equal("JxrEncApp", PrebuiltTools.JxrEncApp.Name);
+        Assert.Equal("JxrDecApp", PrebuiltTools.JxrDecApp.Name);
         Assert.Equal("pvalue", PrebuiltTools.Pvalue.Name);
         Assert.Equal("getinfo", PrebuiltTools.RadianceGetInfo.Name);
         Assert.Equal("pflip", PrebuiltTools.Pflip.Name);
@@ -180,6 +182,7 @@ public sealed class PrebuiltToolTests
         Assert.Equal("zbarimg", PrebuiltTools.ZBarImg.Name);
         Assert.Equal("7zz", PrebuiltTools.SevenZip.Name);
         Assert.Equal("unrar", PrebuiltTools.Unrar.Name);
+        Assert.Equal("zpaq", PrebuiltTools.Zpaq.Name);
         Assert.Equal("pngquant", PrebuiltTools.Pngquant.Name);
         Assert.Equal("mozjpeg-cjpeg", PrebuiltTools.MozjpegCjpeg.Name);
         Assert.Equal("mozjpeg-jpegtran", PrebuiltTools.MozjpegJpegtran.Name);
