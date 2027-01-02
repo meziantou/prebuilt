@@ -122,6 +122,8 @@ public sealed class PrebuiltToolTests
         Assert.Equal("exr-from-raw", PrebuiltTools.ExrFromRaw.Name);
         Assert.Equal("exr-to-raw", PrebuiltTools.ExrToRaw.Name);
         Assert.Equal("iso-jpeg", PrebuiltTools.IsoJpeg.Name);
+        Assert.Equal("JxrEncApp", PrebuiltTools.JxrEncApp.Name);
+        Assert.Equal("JxrDecApp", PrebuiltTools.JxrDecApp.Name);
         Assert.Equal("pvalue", PrebuiltTools.Pvalue.Name);
         Assert.Equal("getinfo", PrebuiltTools.RadianceGetInfo.Name);
         Assert.Equal("pflip", PrebuiltTools.Pflip.Name);

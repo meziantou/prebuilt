@@ -167,6 +167,12 @@ public static class PrebuiltTools
     /// <summary>iso-jpeg, the <c>jpeg</c> tool of the ISO JPEG reference codec (thorfdbg/libjpeg): a JPEG encoder and decoder that shares no code with libjpeg-turbo, with arithmetic coding, 12-bit samples, and the progressive and hierarchical processes. It exits with 0 when a conversion fails: delete the output file first, and check afterwards that it exists and is not empty.</summary>
     public static PrebuiltTool IsoJpeg { get; } = new("iso-jpeg");
 
+    /// <summary>JxrEncApp, the JPEG XR encoder of jxrlib, the reference implementation of Microsoft: it reads BMP, TIFF and Radiance HDR files, and <c>-c</c> gives their pixel format. The default is lossless.</summary>
+    public static PrebuiltTool JxrEncApp { get; } = new("JxrEncApp");
+
+    /// <summary>JxrDecApp, the JPEG XR (.jxr, .wdp, .hdp) decoder of jxrlib, the reference implementation of Microsoft: it writes BMP and TIFF files, and <c>-c</c> gives their pixel format.</summary>
+    public static PrebuiltTool JxrDecApp { get; } = new("JxrDecApp");
+
     /// <summary>pvalue, the Radiance tool that dumps the pixels of a Radiance picture (.hdr, RGBE or XYZE) as text or binary values (<c>-df</c>: little-endian floats), or writes a picture from them with <c>-r</c> (run-length encoded, or flat with <c>-u</c>; <c>-pXYZ</c> for XYZE), in any of the 8 scan line orders.</summary>
     public static PrebuiltTool Pvalue { get; } = new("pvalue");
 
@@ -389,6 +395,8 @@ public static class PrebuiltTools
         ExrFromRaw,
         ExrToRaw,
         IsoJpeg,
+        JxrEncApp,
+        JxrDecApp,
         Pvalue,
         RadianceGetInfo,
         Pflip,
